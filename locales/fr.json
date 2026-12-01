@@ -190,7 +190,9 @@
   "mail_smtp_connect": "Impossible de joindre le serveur SMTP. Vérifiez SMTP_HOST et SMTP_PORT (Gmail : smtp.gmail.com, port 465).",
   "mail_smtp_refused": "Le serveur SMTP a refusé le message ou le destinataire.",
   "mail_smtp_error": "L'envoi par SMTP a échoué.",
-  "mail_smtp_config": "SMTP_USER et SMTP_PASS ne sont pas renseignés dans les variables Vercel."
+  "mail_smtp_config": "SMTP_USER et SMTP_PASS ne sont pas renseignés dans les variables Vercel.",
+  "midline_url_missing": "Le corps de l'e-mail doit contenir {url}.",
+  "midline_text_missing": "Le sujet et le corps de l'e-mail sont obligatoires."
  },
  "login": {
   "title": "Connexion de l'équipe",
@@ -580,10 +582,15 @@
    "login": "Me connecter",
    "invite": "Activer mon compte",
    "invite_admin": "Activer mon compte",
-   "submitted": "Ouvrir la fiche"
+   "submitted": "Ouvrir la fiche",
+   "midline_link": "Ouvrir mon diagnostic de suivi"
   },
   "fallback": "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
-  "and": "et"
+  "and": "et",
+  "midline_link": {
+   "subject": "Votre diagnostic de suivi (midline)",
+   "body": "{hello}\n\nIl y a quelques mois, {name} a réalisé son diagnostic initial. Le moment est venu de faire le point : ce diagnostic de suivi permet de mesurer le chemin parcouru depuis.\n\nOuvrez ce lien pour y répondre, en une ou plusieurs fois :\n{url}\n\nGardez ce message. Toute personne qui a ce lien peut voir votre diagnostic : ne le transférez pas.\n\n{org}"
+  }
  },
  "profile": {
   "title": "Informations de l'organisation",
@@ -884,7 +891,7 @@
   "empty": "Aucune organisation ne vous est affectée pour l'instant. Partagez votre lien de coach : les organisations qui entrent par ce lien vous sont rattachées automatiquement. Un owner du projet peut aussi vous en affecter.",
   "session_title": "Comment mener une session d'accompagnement"
  },
-  "orgtypes": {
+ "orgtypes": {
   "title": "Types de structure proposés",
   "hint": "Ces choix apparaissent dans le formulaire d'entrée du projet (« Type de structure »). Laissez la liste vide pour utiliser la liste par défaut. Corriger un libellé ne touche pas aux réponses déjà données.",
   "empty": "Aucun choix propre au projet : la liste par défaut est utilisée.",
@@ -1124,5 +1131,30 @@
   "r_group": "Groupe de moins de {n} organisations : indicatif, jamais exclu.",
   "r_evolution": "Évolution : seules les organisations présentes aux deux évaluations comparées.",
   "r_completion": "Complétude = questions notées répondues (N/A compris) / questions notées."
+ },
+ "midline": {
+  "open": "Envoyer le midline",
+  "close": "Fermer",
+  "title": "Envoyer le diagnostic de suivi (midline)",
+  "intro": "Chaque organisation choisie reçoit un lien personnel vers un nouveau diagnostic de suivi. Les organisations qui ont déjà un suivi, ou sans adresse e-mail valide, ne peuvent pas être choisies.",
+  "lang": "Langue de l'e-mail",
+  "subject": "Sujet",
+  "body": "Corps de l'e-mail",
+  "vars": "Variables : {hello} (Bonjour + prénom du contact), {name} (nom de l'organisation), {url} (le lien, à laisser seul sur sa ligne : il devient un bouton), {org} (votre organisation).",
+  "reset": "Rétablir le texte par défaut",
+  "preview": "Aperçu (pour {name})",
+  "select_all": "Tout sélectionner ({n})",
+  "select_none": "Tout désélectionner",
+  "selected": "{n} organisation(s) sélectionnée(s) sur {total} possibles",
+  "col": "Midline",
+  "already": "Déjà envoyé",
+  "no_email": "Pas d'e-mail",
+  "send": "Envoyer à {n} organisation(s)",
+  "confirm": "Envoyer {n} e-mail(s) réels maintenant ? Chaque organisation recevra son lien de suivi.",
+  "progress": "Envoi en cours : {done} / {total}",
+  "done": "{n} e-mail(s) envoyé(s).",
+  "failed": "L'envoi s'est arrêté ({reason}). {n} organisation(s) restent à traiter : relancez l'envoi pour les reprendre.",
+  "url_missing": "Le corps doit contenir {url}, sinon l'organisation ne reçoit pas son lien.",
+  "none": "Aucune organisation ne peut recevoir le midline : toutes en ont déjà un, ou n'ont pas d'adresse e-mail."
  }
 }
