@@ -18,6 +18,7 @@ import SegmentHeatmap from './analytics/SegmentHeatmap';
 import Evolution from './analytics/Evolution';
 import DataQuality from './analytics/DataQuality';
 import Comments from './analytics/Comments';
+import DataSections from './analytics/DataSections';
 
 // Filtre → paramètre d'URL
 const PARAM = { type: 'type', facilitator: 'fac', coach: 'coach', org_size: 'size', org_type: 'otype', mode: 'mode', country: 'country' };
@@ -129,6 +130,7 @@ export default function Analytics({ project }) {
           <SegmentHeatmap view={view} table={tabs.segments} ctx={ctx} onBy={v => setParams({ seg: v === 'org_size' ? '' : v })} />
           {model.types.length >= 2 ? <Evolution view={view} table={tabs.evolution} ctx={ctx} onTo={v => setParams({ evo: v })} /> : null}
           <DataQuality view={view} table={tabs.quality} ctx={ctx} />
+          <DataSections view={view} ctx={ctx} />
           <Comments view={view} ctx={ctx} />
         </>
       )}

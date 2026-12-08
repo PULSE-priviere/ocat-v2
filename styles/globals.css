@@ -901,3 +901,13 @@ input.sess-field { padding: 0.35rem 0; }
 @media (max-width: 760px) { .akpis { grid-template-columns: 1fr 1fr; } .analytics .charts { grid-template-columns: 1fr; } .aguided li { grid-template-columns: 1fr 70px auto; } }
 
 .faccell { min-width: 9rem; width: 100%; font-size: 0.84rem; padding: 0.3rem 0.5rem; }
+
+/* Analytics : sections libres du projet */
+.adata-section h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+.adata-q { padding: 0.5rem 0; border-top: 1px solid var(--b1); }
+.adata-q p { margin: 0 0 0.3rem; }
+.adata-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.adata-bars li { display: grid; grid-template-columns: minmax(8rem, 40%) 1fr 7rem; gap: 0.6rem; align-items: center; font-size: 0.86rem; }
+.adata-track { background: #EEF1F4; border-radius: 6px; height: 0.7rem; overflow: hidden; }
+.adata-track span { display: block; height: 100%; background: #3F9A63; }
+.adata-val { text-align: right; color: var(--muted, #667); }

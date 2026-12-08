@@ -17,6 +17,9 @@ const questions = [
   Q('q13', 's1', { project_id: P }),                       // question complémentaire (section commune) : non notée
   Q('qA', 's1', { assessment_id: 'a1' }),                  // question ajoutée à une évaluation : non notée
   Q('q41', 's4', { format: 'text', project_id: P }),       // section libre : non notée
+  Q('q42', 's4', { format: 'choice', project_id: P, options: [{ key: 'o1', fr: 'Oui bien', en: 'Yes' }, { key: 'o2', fr: 'Non', en: 'No' }] }),
+  Q('q43', 's4', { format: 'multi', project_id: P, options: [{ key: 'o1', fr: 'A', en: 'A' }, { key: 'o2', fr: 'B', en: 'B' }] }),
+  Q('q44', 's4', { format: 'number', project_id: P }),
 ];
 
 const subjects = [], assessments = [], answers = [];
@@ -36,7 +39,8 @@ org('o4', '6-20'); ass('a4', 'o4', { status: 'locked', submitted_at: null }); an
 org('o5', '6-20'); ass('a5', 'o5', { status: 'locked' }); ans('a5', { q11: '3', q12: '3', q21: '3', q22: '3', q31: '3' });
 for (let i = 6; i <= 14; i++) { org(`o${i}`, '6-20'); ass(`a${i}`, `o${i}`); ans(`a${i}`, { q11: '2', q12: '2', q21: '2', q22: '2', q31: 'NA' }); }
 
-const model = A.prepare({ sections, questions }, { subjects, assessments, answers });
+const data_answers = [['a2', 'q41', null, 'Texte libre'], ['a2', 'q42', null, 'o1'], ['a2', 'q43', null, '["o1","o2"]'], ['a2', 'q44', null, '10'], ['a6', 'q42', null, 'o1'], ['a6', 'q44', null, '20'], ['a7', 'q43', null, '["o2"]']];
+const model = A.prepare({ sections, questions }, { subjects, assessments, answers, data_answers });
 const F = { type: 'baseline', inProgress: false };
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('OK ', name); };
 
@@ -92,6 +96,15 @@ ok('qualité : organisations sous 80 % (avec les en-cours)', () => {
 });
 ok('statistiques de base', () => { assert.equal(A.median([1, 2, 3, 4]), 2.5); assert.equal(A.sd([2, 4, 4, 4, 5, 5, 7, 9]), 2.14); assert.equal(A.sd([2]), null); });
 ok('tranches de score', () => { assert.equal(A.bandOf(1.49), 'b1'); assert.equal(A.bandOf(1.5), 'b2'); assert.equal(A.bandOf(2.5), 'b4'); assert.equal(A.bandOf(3), 'b4'); });
+
+ok('sections libres : répartition, multi, nombres et textes', () => {
+  const [blk] = v.data, by = id => blk.questions.find(x => x.question.id === id);
+  assert.equal(blk.section.id, 's4');
+  assert.deepEqual(by('q42').rows.map(r => [r.label, r.count]), [['Oui bien', 2], ['Non', 0]]);
+  assert.deepEqual(by('q43').rows.map(r => r.count), [1, 2]);
+  assert.deepEqual([by('q44').mean, by('q44').min, by('q44').max, by('q44').n], [15, 10, 20, 2]);
+  assert.equal(by('q41').items[0].text, 'Texte libre');
+});
 
 const t = (k, vars) => k;
 const tabs = A.tables(v, { t, lang: 'fr', label: (k, val) => val || '—' });
