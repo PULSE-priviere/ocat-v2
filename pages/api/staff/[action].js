@@ -324,7 +324,7 @@ const actions = {
   // Envoie le midline : pour chaque organisation du projet sans diagnostic « suivi », crée une évaluation rattachée à la MÊME organisation
   // (donc liée à sa baseline) et envoie son lien personnel par e-mail. Lots de 10 par appel ; relançable sans doublon.
   // dryRun : compte seulement. Si un e-mail échoue, l'évaluation créée est supprimée (elle sera reprise à la relance) et le lot s'arrête.
-  async send_midlines({ db, svc, body }) {
+  async send_midlines_all({ db, svc, body }) {
     const projectId = String(body.projectId || '');
     if (!(await rpc(db, 'is_owner', { p: projectId }))) return [403, 'forbidden'];
     const lang = body.lang === 'en' ? 'en' : 'fr';
@@ -352,7 +352,49 @@ const actions = {
     }
     return { sent, failed, remaining: pending.length - sent };
   },
-  
+
+  // Envoi du midline (owner du projet ou administrateur) : pour chaque organisation choisie, sans suivi et avec une adresse valide,
+  // crée une évaluation « followup » (même organisation que la baseline) et envoie son lien personnel.
+  // 10 organisations au plus par appel (limite de 60 s de Vercel) : l'interface envoie les lots l'un après l'autre.
+  // subject / body : texte modifié dans l'interface ({url} obligatoire, seul sur sa ligne pour devenir un bouton). dryRun : compte sans rien envoyer.
+  async send_midlines({ db, svc, body }) {
+    const projectId = String(body.projectId || '');
+    if (!(await rpc(db, 'is_owner', { p: projectId }))) return [403, 'forbidden'];
+    const lang = body.lang === 'en' ? 'en' : 'fr';
+    const subject = String(body.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
+    const text = String(body.body || '').replace(/\r\n/g, '\n').trim().slice(0, 5000);
+    if (!body.dryRun && (!subject || !text)) return [400, 'midline_text_missing'];
+    if (!body.dryRun && !/\{url\}/.test(text)) return [400, 'midline_url_missing'];
+    const ids = [...new Set((Array.isArray(body.subjectIds) ? body.subjectIds : []).map(String))].slice(0, 10);
+    if (!ids.length) return { sent: [], skipped: [], failed: [] };
+    const { data: subs, error } = await svc.from('subjects')
+      .select('id, name, email, contact_first_name, assessments(type)').eq('project_id', projectId).in('id', ids);
+    if (error) return [500, 'server_error'];
+    const sent = [], skipped = [], failed = [];
+    for (const s of subs || []) {
+      if ((s.assessments || []).some(a => a.type === 'followup')) { skipped.push({ id: s.id, reason: 'already' }); continue; }
+      if (!isEmail(String(s.email || '').trim())) { skipped.push({ id: s.id, reason: 'no_email' }); continue; }
+      if (body.dryRun) { sent.push(s.id); continue; }
+      const token = newToken();
+      const { data: a, error: e1 } = await svc.from('assessments')
+        .insert({ subject_id: s.id, type: 'followup', token_hash: hashToken(token), token_expires_at: tokenExpiry() }).select('id').single();
+      if (e1) { failed.push({ id: s.id, reason: 'server_error' }); continue; }
+      try {
+        await sendMail({ to: s.email.trim(), kind: 'midline_link', lang, custom: { subject, body: text },
+          vars: { url: personalUrl(token), contact: s.contact_first_name || '', name: s.name || '' } });
+        sent.push(s.id);
+      } catch (e) {
+        await svc.from('assessments').delete().eq('id', a.id);   // pas d'évaluation sans e-mail : une relance la recréera
+        failed.push({ id: s.id, reason: String(e.message || 'mail_failed') });
+        break;                                                   // le serveur d'envoi refuse : inutile d'insister sur ce lot
+      }
+    }
+    // Organisations demandées mais absentes du projet : ignorées
+    const found = new Set((subs || []).map(s => s.id));
+    ids.filter(id => !found.has(id)).forEach(id => skipped.push({ id, reason: 'not_found' }));
+    return { sent, skipped, failed };
+  },
+
   // Fusion de doublons (F31) : les évaluations passent sur le dossier conservé
   async merge({ db, svc, body }) {
     const { data: rows } = await db.from('subjects').select('id, project_id').in('id', [body.keepId, body.dropId]);

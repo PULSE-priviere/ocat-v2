@@ -11,6 +11,7 @@ import LinkBox from '../LinkBox';
 import SearchBox from '../SearchBox';
 import { matches } from '../../lib/search';
 import { countryName } from '../../lib/countries';
+import MidlineSend, { midlineStatus } from './MidlineSend';
 
 // Facilitateur modifiable dans le tableau (comme le coach) : enregistré en quittant le champ ou avec Entrée. Texte libre, sans effet sur les droits.
 function FacilitatorCell({ subject, onSave }) {
@@ -39,6 +40,8 @@ export default function Cohort({ project, cohort, coaches, owner, reload }) {
   const [created, setCreated] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [midline, setMidline] = useState(false);          // panneau d'envoi du midline (owner)
+  const [picked, setPicked] = useState(() => new Set());
 
   // Le filtre par coach n'existe que pour les owners et l'administrateur
   const base = cohort.rows
@@ -88,6 +91,7 @@ export default function Cohort({ project, cohort, coaches, owner, reload }) {
           </label>
         ) : null}
         <span className="grow" />
+        {owner ? <button className={`btn ${midline ? 'primary' : ''}`} onClick={() => setMidline(!midline)}>{t('midline.open')}</button> : null}
         {owner ? <button className="btn" onClick={() => setAdding(!adding)}>{t('cohort.add_osc')}</button> : null}
       </div>
       {error ? <p className="error">{t(`errors.${error}`)}</p> : null}
@@ -105,6 +109,7 @@ export default function Cohort({ project, cohort, coaches, owner, reload }) {
         </form>
       ) : null}
       {created ? <LinkBox url={created} /> : null}
+      {owner && midline ? <MidlineSend project={project} rows={cohort.rows} picked={picked} setPicked={setPicked} onClose={() => setMidline(false)} reload={reload} /> : null}
 
       {cohort.rows.length > 0 ? (
         <div className="stagefilters" role="group" aria-label={t('cohort.col_stage')}>
@@ -118,10 +123,18 @@ export default function Cohort({ project, cohort, coaches, owner, reload }) {
       {rows.length === 0 ? <p className="empty-inline">{t(query.trim() ? 'search.no_result' : cohort.rows.length === 0 ? (owner ? 'cohort.empty' : 'cohort.empty_coach') : 'cohort.none_in_filter')}</p> : (
         <div className="card flush"><div className="scroll"><table className="table">
           <thead><tr>
+            {owner && midline ? <th>{t('midline.col')}</th> : null}
             <th>{t('cohort.osc')}</th>{owner ? <th title={t('cohort.coach_hint')}>{t('cohort.coach')}</th> : null}<th title={t('cohort.facilitator_hint')}>{t('cohort.facilitator')}</th><th>{t('coach.col_questionnaire')}</th><th>{t('cohort.col_stage')}</th><th>{t('cohort.global')}</th>
           </tr></thead>
           <tbody>{rows.map(r => (
             <tr key={r.subject.id}>
+              {owner && midline ? (() => {
+                const st = midlineStatus(r);
+                if (st !== 'ok') return <td><small className="muted">{t(`midline.${st}`)}</small></td>;
+                const on = picked.has(r.subject.id);
+                return <td><input type="checkbox" aria-label={safeStr(r.subject.name)} checked={on}
+                  onChange={() => setPicked(p => { const n = new Set(p); on ? n.delete(r.subject.id) : n.add(r.subject.id); return n; })} /></td>;
+              })() : null}
               <td><Link href={`/staff/subject/${r.subject.id}?tab=${STAGE_TAB[r.stage]}`}><b>{safeStr(r.subject.name)}</b></Link><br /><small className="muted">{[contactName(r.subject), safeStr(r.subject.email), countryName(r.subject.country, lang)].filter(Boolean).join(' · ')}</small></td>
               {owner ? (
                 <td>
