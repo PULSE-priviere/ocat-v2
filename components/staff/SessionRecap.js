@@ -59,7 +59,7 @@ export default function SessionRecap({ items, bank, answers, onReorder, onToggle
                 <div className="sess-recap-top">
                   <span className="sess-recap-grip" aria-hidden="true">⋮⋮</span>
                   {nums[i] ? <span className="sess-recap-n">{nums[i]}</span> : <span className="pill grey">{t('session.v1.removed')}</span>}
-                  {s ? <span className="sess-recap-badge" style={{ background: hue.bg, color: hue.fg }}>{s.idx}. {pick(s, 'name', lang)}</span> : null}
+                  {s ? <span className="sess-recap-badge"><span className="sess-dot" style={{ background: hue.fg }} />{s.idx}. {pick(s, 'name', lang)}</span> : null}
                 </div>
                 <p className="sess-recap-q">{q.code ? <span className="sess-recap-code">{q.code}</span> : null}{pick(q, 'text', lang)}</p>
                 {firstLine ? <p className="sess-recap-first">{firstLine}</p> : null}

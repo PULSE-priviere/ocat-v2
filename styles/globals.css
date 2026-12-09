@@ -936,3 +936,51 @@ input.sess-field { padding: 0.35rem 0; }
 .sesshero-stats { margin: 0 0 0.6rem; color: var(--t2); font-size: 0.92rem; }
 .sesshero-btn { font-size: 1.02rem; padding: 0.8rem 1.9rem; border-radius: 999px; }
 .sessionbar.compact { grid-template-columns: auto auto 1fr; padding: 0.7rem 1rem; }
+
+/* ── Séance : passe épurée (cartes blanches, bordures fines, un seul accent, couleur de section en simple point) ── */
+.sess-mode { background: #FAFAF9; }
+.sess-topbar { padding: 0.85rem 1.5rem; gap: 1.25rem; }
+.sess-top-eyebrow { font-size: 0.66rem; letter-spacing: 0.08em; color: var(--t4); }
+.sess-top-title { font-size: 1.15rem; letter-spacing: -0.015em; }
+.sess-top-date input { border-color: transparent; background: var(--panel); border-radius: 10px; }
+.sess-canvas { grid-template-columns: 300px minmax(0, 1fr) 300px; }
+.sess-agenda, .sess-recap { background: transparent; padding: 1.5rem 1.1rem 3rem; }
+.sess-agenda { border-right: 1px solid var(--b1); }
+.sess-recap { border-left: 1px solid var(--b1); }
+.sess-agenda-head h3, .sess-recap-head h3, .sess-select-label { font-size: 0.68rem; letter-spacing: 0.09em; color: var(--t3); font-weight: 600; }
+.sess-select-wrap { border-color: var(--b1); border-radius: 12px; background: #fff; }
+.sess-select-swatch { width: 8px; height: 8px; border-radius: 999px; }
+.sess-dot { display: inline-block; width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
+.sess-qlist { gap: 1.4rem; }
+.sess-qgroup-head { background: none; padding: 0 0.6rem; margin: 0 0 0.3rem; font-size: 0.68rem; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 600; color: var(--t3); gap: 0.45rem; }
+.sess-qgroup-idx { color: var(--t3); font-size: 0.68rem; }
+.sess-pill { background: transparent !important; color: var(--t2) !important; border: 0; border-radius: 10px; padding: 0.5rem 0.65rem 0.5rem 0.75rem; font-size: 0.84rem; position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: 0.55rem; transition: background 0.12s, color 0.12s; }
+.sess-pill:hover { filter: none; background: #fff !important; color: var(--t1) !important; }
+.sess-pill.on { background: #fff !important; color: var(--t1) !important; box-shadow: 0 0 0 1px var(--b1), 0 1px 3px rgba(0,0,0,0.04); }
+.sess-pill.on::before { content: ''; position: absolute; left: 0; top: 0.6rem; bottom: 0.6rem; width: 3px; border-radius: 3px; background: var(--hue); }
+.sess-pill-code { font-size: 0.74rem; font-weight: 500; color: var(--t4); opacity: 1; font-variant-numeric: tabular-nums; }
+.sess-pill-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sess-pill-tick { display: none; }
+.sess-pill.filled .sess-pill-code { color: #2F8F83; }
+.sess-pill.filled .sess-pill-code::after { content: ' ✓'; }
+.sess-stage { padding: 2.5rem 2.5rem 4rem; background: transparent; }
+.sess-stage-paper { max-width: 760px; border-radius: 20px; border-color: var(--b1); box-shadow: 0 1px 2px rgba(0,0,0,0.03), 0 8px 24px rgba(0,0,0,0.03); padding: 2.6rem 3rem; }
+.sess-stage-crumb { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+.sess-stage-title { font-size: 1.55rem; font-weight: 600; line-height: 1.3; margin: 0.4rem 0 1.2rem; }
+.sess-h2 { font-size: 0.68rem; letter-spacing: 0.09em; text-transform: uppercase; font-weight: 600; color: var(--t3); margin: 2rem 0 0.6rem; padding-top: 1.6rem; border-top: 1px solid var(--b1); }
+.sess-stage-paper .opts.compact .opt { border-radius: 999px; padding: 0.45rem 1rem; font-size: 0.86rem; border-color: var(--b1); }
+.sess-stage-paper .opts.compact .opt.on { background: var(--t1); color: #fff; border-color: var(--t1); }
+.sess-field { font-size: 0.98rem; }
+textarea.sess-field { min-height: 5rem; }
+.sess-stage-foot { max-width: 760px; }
+.sess-recap-list { gap: 0.5rem; }
+.sess-recap-card { border-radius: 14px; padding: 0.75rem 0.85rem; border-color: var(--b1); }
+.sess-recap-card:hover { border-color: var(--b2); }
+.sess-recap-card.on { background: #fff; border-color: var(--accent, #E0533D); }
+.sess-recap-grip { opacity: 0; transition: opacity 0.12s; }
+.sess-recap-card:hover .sess-recap-grip { opacity: 1; }
+.sess-recap-n { font-size: 0.66rem; min-width: 1.15rem; height: 1.15rem; background: var(--panel); color: var(--t2); }
+.sess-recap-badge { background: none; padding: 0; display: inline-flex; align-items: center; gap: 0.35rem; color: var(--t3); font-size: 0.7rem; }
+.sess-recap-q { font-size: 0.84rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sess-recap-kept { opacity: 0; font-size: 0.74rem; color: var(--t3); transition: opacity 0.12s; }
+.sess-recap-card:hover .sess-recap-kept, .sess-recap-card.on .sess-recap-kept { opacity: 1; }

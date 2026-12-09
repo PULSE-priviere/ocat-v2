@@ -24,7 +24,7 @@ export default function SessionAgenda({ bank, answers, questions, scope, onScope
   const touched = a => !!(String(a?.coach_notes || '').trim() || String(a?.coach_action || '').trim() || String(a?.coach_owner || '').trim());
   const doneCount = groups.reduce((n, g) => n + g.questions.filter(q => touched(answers[q.id])).length, 0);
 
-  const currentSwatch = filter === 'all' ? '#E6E1D8' : sectionHue(groups.find(g => g.section.id === filter)?.section.idx || 1).bg;
+  const currentSwatch = filter === 'all' ? '#D4D4D4' : sectionHue(groups.find(g => g.section.id === filter)?.section.idx || 1).fg;
 
   return (
     <aside className="sess-agenda">
@@ -59,7 +59,8 @@ export default function SessionAgenda({ bank, answers, questions, scope, onScope
               return (
                 <li key={g.section.id} className="sess-qgroup">
                   {filter === 'all' ? (
-                    <div className="sess-qgroup-head" style={{ background: hue.bg, color: hue.fg }}>
+                    <div className="sess-qgroup-head">
+                      <span className="sess-dot" style={{ background: hue.fg }} />
                       <span className="sess-qgroup-idx">{g.section.idx}</span>
                       <span>{pick(g.section, 'name', lang)}</span>
                     </div>
@@ -69,7 +70,7 @@ export default function SessionAgenda({ bank, answers, questions, scope, onScope
                       const a = answers[q.id] || {};
                       const sel = selectedId === q.id;
                       const filled = touched(a);
-                      const style = { background: hue.bg, color: hue.fg };
+                      const style = { '--hue': hue.fg, '--hue-bg': hue.bg };
                       return (
                         <li key={q.id}>
                           <button type="button" title={answers[q.id]?.support ? t('session.needs_flag') : undefined}
