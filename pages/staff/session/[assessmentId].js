@@ -34,7 +34,9 @@ export default function SessionPage() {
   const [savingItems, setSavingItems] = useState(false);
   const [msg, setMsg] = useState('');
   const [finishing, setFinishing] = useState(false);
+  const [scope, setScope] = useState('support');   // 'support' : appui demandé ; 'all' : toutes les questions
   const planTimer = useRef(null);
+  const unlocked = useRef(false);   // plan validé/partagé : remis en brouillon après confirmation
 
   // Chargement
   useEffect(() => {
@@ -55,23 +57,54 @@ export default function SessionPage() {
     })();
   }, [assessmentId, staff.loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Liste ordonnée des questions « appui demandé » (pour la navigation ← →)
-  const supportQs = useMemo(() => {
+  // Questions de la séance, dans l'ordre des sections (sections libres exclues)
+  const allQs = useMemo(() => {
     if (!bank) return [];
     const bySec = new Map();
-    (bank.sections || []).forEach(s => bySec.set(s.id, s.idx));
-    return (bank.questions || []).filter(q => answers[q.id]?.support)
-      .sort((a, b) => (bySec.get(a.section_id) || 99) - (bySec.get(b.section_id) || 99) || String(a.code || '').localeCompare(String(b.code || '')));
-  }, [bank, answers]);
+    (bank.sections || []).filter(s => s.kind !== 'data').forEach(s => bySec.set(s.id, s.idx));
+    return (bank.questions || []).filter(q => bySec.has(q.section_id))
+      .sort((a, b) => bySec.get(a.section_id) - bySec.get(b.section_id) || String(a.code || '').localeCompare(String(b.code || '')));
+  }, [bank]);
+  // Questions « appui demandé » : base du compteur et de « Terminer la séance »
+  const supportQs = useMemo(() => allQs.filter(q => answers[q.id]?.support), [allQs, answers]);
+  // Liste affichée à gauche et parcourue avec ← → ; la question ouverte reste visible même si on décoche l'appui
+  const navQs = useMemo(() => (scope === 'all' ? allQs : allQs.filter(q => answers[q.id]?.support || q.id === selectedId)), [scope, allQs, answers, selectedId]);
 
-  useEffect(() => { if (!selectedId && supportQs.length) setSelectedId(supportQs[0].id); }, [supportQs, selectedId]);
+  // Ouverture directe sur une question : /staff/session/<id>?q=<code ou id> (lien « Modifier » du plan)
+  const deepLinked = useRef(false);
+  useEffect(() => {
+    if (deepLinked.current || !allQs.length || !router.isReady) return;
+    deepLinked.current = true;
+    const want = typeof router.query.q === 'string' ? router.query.q : '';
+    const hit = want ? allQs.find(q => q.code === want || q.id === want) : null;
+    if (hit) { setSelectedId(hit.id); if (!answers[hit.id]?.support) setScope('all'); }
+  }, [allQs, router.isReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (deepLinked.current && !selectedId && navQs.length) setSelectedId(navQs[0].id); }, [navQs, selectedId]);
 
   const selected = selectedId ? (bank?.questions || []).find(q => q.id === selectedId) : null;
   const section = selected ? (bank?.sections || []).find(s => s.id === selected.section_id) : null;
-  const curIdx = selected ? supportQs.findIndex(q => q.id === selected.id) : -1;
+  const curIdx = selected ? navQs.findIndex(q => q.id === selected.id) : -1;
+
+  // Plan déjà validé ou partagé : toute modification le remet en brouillon, après confirmation.
+  // Renvoie false si le coach annule.
+  const unlock = useCallback(() => {
+    if (unlocked.current || !['validated', 'shared'].includes(plan.status)) return true;
+    if (!window.confirm(t(plan.status === 'shared' ? 'session.v1.unlock_shared' : 'session.v1.unlock_validated'))) return false;
+    unlocked.current = true;
+    setPlan(cur => {
+      const next = { ...cur, status: 'draft' };
+      sb().from('action_plans').upsert({ assessment_id: assessmentId, items: next.items, status: 'draft' }, { onConflict: 'assessment_id' })
+        .then(({ error }) => { if (!error) staffApi('sync_assessment', { assessmentId }).catch(() => {}); });   // Airtable : statut du plan à jour
+      return next;
+    });
+    return true;
+  }, [plan.status, assessmentId, t]);
+  const [noteRev, setNoteRev] = useState(0);   // force la carte centrale à recharger les valeurs enregistrées si le coach annule
 
   // Sauvegarde d'une question : parse vers coach_notes / coach_action / coach_owner
   const saveQuestion = useCallback(async (q, patch) => {
+    if (!unlock()) { setNoteRev(n => n + 1); return; }
     const prev = answers[q.id] || {};
     const row = { assessment_id: assessmentId, question_id: q.id, ...patch };
     const { data, error } = await sb().from('answers')
@@ -80,7 +113,7 @@ export default function SessionPage() {
     setAnswers(prevMap => ({ ...prevMap, [q.id]: { ...prev, ...patch, id: data.id, edited_by_coach: data.edited_by_coach } }));
     // S'il y a du contenu, s'assurer qu'une ligne du plan existe
     if (wanted({ ...prev, ...patch })) ensureInPlan(q.id);
-  }, [answers, assessmentId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [answers, assessmentId, unlock]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Ligne du plan
   const persistPlan = useCallback(next => {
@@ -117,9 +150,17 @@ export default function SessionPage() {
     return [...head, ...tail];
   }, [bank, answers, plan.items]);
 
-  const reorder = next => persistPlan({ ...plan, items: next });
+  // Les lignes connues mais absentes du récap (sans contenu) sont conservées en fin de liste
+  const withRest = next => [...next, ...plan.items.filter(i => !next.some(x => x.questionId === i.questionId))];
+  const reorder = next => { if (unlock()) persistPlan({ ...plan, status: unlocked.current ? 'draft' : plan.status, items: withRest(next) }); };
+  const toggleKept = qid => {
+    if (!unlock()) return;
+    const items = withRest(recapItems).map(i => (i.questionId === qid ? { ...i, kept: i.kept === false } : i));
+    persistPlan({ ...plan, status: unlocked.current ? 'draft' : plan.status, items });
+  };
 
   const setDue = useCallback((qid, due) => {
+    if (!unlock()) { setNoteRev(n => n + 1); return; }
     setPlan(cur => {
       const exists = cur.items.some(i => i.questionId === qid);
       const items = exists
@@ -132,7 +173,7 @@ export default function SessionPage() {
       }, 500);
       return next;
     });
-  }, [assessmentId]);
+  }, [assessmentId, unlock]);
 
   const doneCount = useMemo(() => supportQs.filter(q => wanted(answers[q.id])).length, [supportQs, answers]);
   const allCovered = supportQs.length > 0 && doneCount === supportQs.length;
@@ -182,16 +223,17 @@ export default function SessionPage() {
       </header>
 
       <div className="sess-canvas">
-        <SessionAgenda bank={bank} answers={answers} selectedId={selectedId} onSelect={setSelectedId} />
-        <SessionNotes question={selected} answer={selected ? answers[selected.id] : null} section={section}
+        <SessionAgenda bank={bank} answers={answers} questions={navQs} scope={scope} onScope={setScope} selectedId={selectedId} onSelect={setSelectedId} />
+        <SessionNotes key={noteRev} question={selected} answer={selected ? answers[selected.id] : null} section={section}
           due={selected ? (plan.items.find(i => i.questionId === selected.id)?.due || '') : ''}
           onSaveAnswer={patch => selected && saveQuestion(selected, patch)}
+          onToggleSupport={v => selected && saveQuestion(selected, { support: v })}
           onSaveDue={due => selected && setDue(selected.id, due)}
-          onPrev={() => setSelectedId(supportQs[Math.max(0, curIdx - 1)]?.id || null)}
-          onNext={() => setSelectedId(supportQs[Math.min(supportQs.length - 1, curIdx + 1)]?.id || null)}
-          hasPrev={curIdx > 0} hasNext={curIdx >= 0 && curIdx < supportQs.length - 1}
-          position={curIdx + 1} total={supportQs.length} />
-        <SessionRecap items={recapItems} bank={bank} answers={answers} onReorder={reorder}
+          onPrev={() => setSelectedId(navQs[Math.max(0, curIdx - 1)]?.id || null)}
+          onNext={() => setSelectedId(navQs[Math.min(navQs.length - 1, curIdx + 1)]?.id || null)}
+          hasPrev={curIdx > 0} hasNext={curIdx >= 0 && curIdx < navQs.length - 1}
+          position={curIdx + 1} total={navQs.length} />
+        <SessionRecap items={recapItems} bank={bank} answers={answers} onReorder={reorder} onToggleKept={toggleKept}
           selectedId={selectedId} onSelect={setSelectedId} />
       </div>
     </div>

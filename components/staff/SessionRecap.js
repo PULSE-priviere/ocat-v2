@@ -4,7 +4,7 @@ import { useI18n, pick } from '../../lib/i18n';
 import { sectionHue } from '../../lib/sectionColors';
 import { dueLabel } from './DuePicker';
 
-export default function SessionRecap({ items, bank, answers, onReorder, onSelect, selectedId }) {
+export default function SessionRecap({ items, bank, answers, onReorder, onToggleKept, onSelect, selectedId }) {
   const { t, lang } = useI18n();
   const [dragIdx, setDragIdx] = useState(null);
   const [overIdx, setOverIdx] = useState(null);
@@ -27,12 +27,14 @@ export default function SessionRecap({ items, bank, answers, onReorder, onSelect
   };
 
   const sectionOf = q => (bank.sections || []).find(s => s.id === q.section_id);
+  let n = 0;
+  const nums = items.map(it => (it.kept === false ? null : ++n));
 
   return (
     <aside className="sess-recap">
       <header className="sess-recap-head">
         <h3>{t('session.v1.recap_title')}</h3>
-        <span className="muted small">{t('session.v1.recap_count', { n: items.length })}</span>
+        <span className="muted small">{t('session.v1.recap_count', { n })}</span>
       </header>
       <ol className="sess-recap-list">
         {items.map((it, i) => {
@@ -46,7 +48,7 @@ export default function SessionRecap({ items, bank, answers, onReorder, onSelect
           const due = dueLabel(it.due, lang);
           return (
             <li key={it.questionId}
-              className={`sess-recap-card ${sel ? 'on' : ''} ${dragIdx === i ? 'dragging' : ''} ${overIdx === i && dragIdx !== null ? 'drop-into' : ''}`}
+              className={`sess-recap-card ${it.kept === false ? 'dropped' : ''} ${sel ? 'on' : ''} ${dragIdx === i ? 'dragging' : ''} ${overIdx === i && dragIdx !== null ? 'drop-into' : ''}`}
               draggable
               onDragStart={e => { setDragIdx(i); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(i)); } catch {} }}
               onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setOverIdx(i); }}
@@ -56,7 +58,7 @@ export default function SessionRecap({ items, bank, answers, onReorder, onSelect
               <button type="button" className="sess-recap-body" onClick={() => onSelect(q.id)}>
                 <div className="sess-recap-top">
                   <span className="sess-recap-grip" aria-hidden="true">⋮⋮</span>
-                  <span className="sess-recap-n">{i + 1}</span>
+                  {nums[i] ? <span className="sess-recap-n">{nums[i]}</span> : <span className="pill grey">{t('session.v1.removed')}</span>}
                   {s ? <span className="sess-recap-badge" style={{ background: hue.bg, color: hue.fg }}>{s.idx}. {pick(s, 'name', lang)}</span> : null}
                 </div>
                 <p className="sess-recap-q">{q.code ? <span className="sess-recap-code">{q.code}</span> : null}{pick(q, 'text', lang)}</p>
@@ -67,6 +69,9 @@ export default function SessionRecap({ items, bank, answers, onReorder, onSelect
                     {due ? <span>{a.coach_owner ? ' · ' : ''}{due}</span> : null}
                   </p>
                 ) : null}
+              </button>
+              <button type="button" className="link small sess-recap-kept" onClick={() => onToggleKept(q.id)}>
+                {it.kept === false ? t('session.v1.restore_line') : t('session.v1.remove_line')}
               </button>
             </li>
           );

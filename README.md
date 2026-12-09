@@ -254,3 +254,14 @@ Si le code part avant la migration, l'onglet Analytics affiche « migration 0017
 - En-têtes de tableau fixes au défilement ; recherche du tableau des questions : « Rechercher une question… ».
 
 **Coach et facilitateur : la règle.** Le *coach (accès)* est le compte qui voit la fiche dans l'application (facultatif, il peut rester vide). Le *facilitateur* est celui qui accompagne réellement l'organisation : un coach, une structure ou une autre organisation (Field Catalyst). Il est toujours renseigné et se modifie dans Cohorte (comme le coach) ou dans Paramètres de la fiche ; c'est lui qu'on filtre et compare dans Analytics.
+
+## Mise à jour 3.14 (séance et plan : une seule saisie)
+
+Aucune migration : l'échéance était déjà stockée à un seul endroit (`action_plans.items[].due`).
+
+- **Page Séance = seul lieu de saisie** : notes, action, responsable, échéance, ordre des lignes du plan. Nouveautés : bascule « Appui demandé / Toutes les questions » (avec la case « Besoin d'accompagnement » sur chaque question), « Retirer du plan / Remettre dans le plan » dans le récapitulatif, ouverture directe sur une question avec `?q=<code>`.
+- **Onglet Session** : tableau de bord (statut, date, mode, résumé « questions traitées · actions définies · avec échéance »), un seul bouton « Ouvrir / Reprendre la séance », lien « Voir le plan ». Les cartes éditables, les filtres et l'encadré en 5 étapes sont supprimés.
+- **Onglet Plan** : lecture seule. Tableau n° / question / action / responsable / échéance avec un lien « Modifier » par ligne, questions sans action regroupées dans « Sans action (N) », bandeau des lignes sans échéance ou sans responsable. Restent : statut Brouillon / Validé / Partagé, exports PDF et Word, langue du document.
+- **Plan déjà validé ou partagé** : la première modification dans la séance demande confirmation, puis remet le plan en brouillon (et l'envoie à Airtable). Un plan partagé n'est plus visible par l'organisation jusqu'au prochain partage.
+- **Échéance affichée telle que saisie** (date, plage ou trimestre) dans le plan, le PDF, le Word et la vue organisation ; Airtable recevait déjà la valeur brute. Les lignes sans action ne figurent plus dans le PDF, le Word ni la vue organisation, pour garder la même numérotation que l'onglet Plan.
+- Retirés de la fiche : l'étiquetage des besoins du projet par question, la modification de la réponse par le coach et l'ajout d'une question propre à l'évaluation (ils étaient dans les cartes de l'onglet Session).

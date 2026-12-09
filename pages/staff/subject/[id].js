@@ -34,7 +34,6 @@ export default function SubjectPage() {
   const [bank, setBank] = useState(null);
   const [answers, setAnswers] = useState({});
   const [allAnswers, setAllAnswers] = useState({});   // assessment_id → { question_id → réponse } (radar)
-  const [needs, setNeeds] = useState([]);
   const [tab, setTab] = useState('recap');
   const [planStatus, setPlanStatus] = useState(null);
   useEffect(() => { if (typeof query.tab === 'string' && TABS.includes(query.tab)) setTab(query.tab); }, [query.tab]);   // ex. /staff/subject/…?tab=session
@@ -62,8 +61,7 @@ export default function SubjectPage() {
       const links = ids.length ? await fetchIn(chunk => sb().from('answer_needs').select('answer_id, need_id').in('answer_id', chunk), ids) : [];
       Object.values(curAns).forEach(a => { a.needIds = links.filter(l => l.answer_id === a.id).map(l => l.need_id); });
       if (cur) { const { data: pl } = await sb().from('action_plans').select('status').eq('assessment_id', cur.id).maybeSingle(); setPlanStatus(pl?.status || null); }
-      const { data: nd } = await sb().from('needs').select('id, label').eq('project_id', s.project.id).order('label');
-      setSubject(s); setAssessments(sorted); setCurrent(cur); setBank(b); setAllAnswers(all); setAnswers({ ...curAns }); setNeeds(nd || []);
+      setSubject(s); setAssessments(sorted); setCurrent(cur); setBank(b); setAllAnswers(all); setAnswers({ ...curAns });
     })();
   }, [query.id, staff.loading, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -80,24 +78,6 @@ export default function SubjectPage() {
     if (error) { setMsg('server_error'); throw error; }
     setAnswers(a => ({ ...a, [q.id]: { ...a[q.id], id: data.id, edited_by_coach: data.edited_by_coach, needIds: a[q.id]?.needIds || [] } }));
     return data.id;
-  };
-
-  const toggleNeed = async (q, needId) => {
-    const answerId = answers[q.id]?.id || await saveAnswer(q, {});
-    if (!answerId) return;
-    const has = (answers[q.id]?.needIds || []).includes(needId);
-    const r = has
-      ? await sb().from('answer_needs').delete().match({ answer_id: answerId, need_id: needId })
-      : await sb().from('answer_needs').insert({ answer_id: answerId, need_id: needId });
-    if (r.error) return setMsg('server_error');
-    setAnswers(a => ({ ...a, [q.id]: { ...a[q.id], needIds: has ? a[q.id].needIds.filter(x => x !== needId) : [...(a[q.id].needIds || []), needId] } }));
-  };
-
-  const addNeed = async (q, label) => {
-    const { data, error } = await sb().from('needs').insert({ project_id: subject.project.id, label: label.trim() }).select('id, label').single();
-    if (error) return setMsg('need_exists');
-    setNeeds(n => [...n, data].sort((a, b) => a.label.localeCompare(b.label)));
-    await toggleNeed(q, data.id);
   };
 
   // Mise à jour immédiate à l'écran, puis enregistrement ; retour en arrière en cas d'échec
@@ -167,10 +147,9 @@ export default function SubjectPage() {
       ) : tab === 'recap' ? (
         <Recap bank={bank} progress={progress} answers={answers} series={series} assessment={current} saveAnswer={saveAnswer} onStartSession={() => setTab('session')} />
       ) : tab === 'session' ? (
-        <SessionTab hasWork={hasWork} onUpdate={updateAssessment} bank={bank} answers={answers} comments={current.section_comments || {}} needs={needs} assessment={current}
-          saveAnswer={saveAnswer} toggleNeed={toggleNeed} addNeed={addNeed} onQuestionAdded={reload} />
+        <SessionTab hasWork={hasWork} onUpdate={updateAssessment} bank={bank} answers={answers} assessment={current} goPlan={() => setTab('plan')} />
       ) : (
-        <PlanEditor assessment={current} bank={bank} answers={answers} onStatus={setPlanStatus} goSession={() => setTab('session')} />
+        <PlanEditor assessment={current} bank={bank} answers={answers} onStatus={setPlanStatus} />
       )}
     </Layout>
   );

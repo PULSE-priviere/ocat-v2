@@ -8,7 +8,7 @@ import OscDashboard from '../../components/OscDashboard';
 import Icon from '../../components/Icon';
 import MailSent from '../../components/MailSent';
 import { timelineSvg } from '../../lib/planCharts';
-import { fmtDate } from '../../lib/planData';
+import { formatDue } from '../../lib/plan';
 import { useI18n, pick } from '../../lib/i18n';
 import { safeStr } from '../../lib/safe';
 import { contactName } from '../../lib/names';
@@ -496,7 +496,7 @@ function PlanPublic({ data }) {
                       <dt>{t('plan.owner')}</dt><dd>{safeStr(r.owner) || '—'}</dd>
                     </dl>
                   </div>
-                  <div className="planrow-side"><span className="muted small">{t('plan.due')}</span><b>{r.due ? fmtDate(r.due, lang, { day: 'numeric', month: 'long', year: 'numeric' }) : '—'}</b></div>
+                  <div className="planrow-side"><span className="muted small">{t('plan.due')}</span><b>{formatDue(r.dueRaw || r.due, lang) || '—'}</b></div>
                 </li>
               );
             })}

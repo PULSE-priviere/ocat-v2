@@ -911,3 +911,20 @@ input.sess-field { padding: 0.35rem 0; }
 .adata-track { background: #EEF1F4; border-radius: 6px; height: 0.7rem; overflow: hidden; }
 .adata-track span { display: block; height: 100%; background: #3F9A63; }
 .adata-val { text-align: right; color: var(--muted, #667); }
+
+/* Séance : bascule de portée, appui demandé, lignes retirées du plan */
+.sess-scope { display: flex; margin-bottom: 0.8rem; }
+.sess-scope button { flex: 1; }
+.sess-stage-flags { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin: 0.2rem 0 1rem; }
+.sess-recap-card.dropped { opacity: 0.55; }
+.sess-recap-kept { display: block; margin: 0.2rem 0 0 auto; font-size: 0.75rem; }
+
+/* Onglet Session : tableau de bord */
+.sessdash { display: flex; flex-direction: column; gap: 0.8rem; }
+.sessdash-summary { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.sessdash-summary p { margin: 0; }
+
+/* Onglet Plan : tableau en lecture seule */
+.plantable td, .plantable th { vertical-align: top; }
+.plantable .q-code { margin-right: 0.4rem; }
+.plan-warn { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }

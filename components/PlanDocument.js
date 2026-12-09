@@ -1,6 +1,5 @@
 // Document du plan d'accompagnement : bandeau, vue d'ensemble, calendrier, actions (utilisé pour l'écran, le PDF et les tests)
 import { radarSvg, barsSvg, timelineSvg, distributionSvg } from '../lib/planCharts';
-import { fmtDate } from '../lib/planData';
 
 export default function PlanDocument({ d, t, lang }) {
   const m = d.meta;
@@ -51,7 +50,7 @@ export default function PlanDocument({ d, t, lang }) {
               <table className="pact-f"><tbody><tr>
                 <td className="w-action"><span className="pact-l">{t('plan.action')}</span>{r.action || <i>—</i>}</td>
                 <td><span className="pact-l">{t('plan.owner')}</span>{r.owner || <i>—</i>}</td>
-                <td><span className="pact-l">{t('plan.due')}</span>{r.due ? <b>{fmtDate(r.due, lang, { day: 'numeric', month: 'short', year: 'numeric' })}</b> : <i>—</i>}</td>
+                <td><span className="pact-l">{t('plan.due')}</span>{r.dueText ? <b>{r.dueText}</b> : <i>—</i>}</td>
               </tr></tbody></table>
               {r.notes ? <p className="pact-notes"><span className="pact-l">{t('plan.notes')}</span>{r.notes}</p> : null}
             </div>

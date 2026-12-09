@@ -1,23 +1,22 @@
-// Colonne gauche : dropdown de section + liste des questions « appui demandé »
+// Colonne gauche : bascule « Appui demandé / Toutes les questions », dropdown de section et liste des questions
 // présentées comme des pills pastel (une couleur par section, façon Airtable).
 import { useMemo, useState } from 'react';
 import { useI18n, pick } from '../../lib/i18n';
 import { sectionHue } from '../../lib/sectionColors';
 
-export default function SessionAgenda({ bank, answers, selectedId, onSelect }) {
+export default function SessionAgenda({ bank, answers, questions, scope, onScope, selectedId, onSelect }) {
   const { t, lang } = useI18n();
 
   const groups = useMemo(() => {
     const byS = new Map();
-    const supportQs = (bank.questions || []).filter(q => answers[q.id]?.support);
-    supportQs.forEach(q => {
+    (questions || []).forEach(q => {
       const s = (bank.sections || []).find(x => x.id === q.section_id);
       if (!s) return;
       if (!byS.has(s.id)) byS.set(s.id, { section: s, questions: [] });
       byS.get(s.id).questions.push(q);
     });
     return Array.from(byS.values()).sort((a, b) => a.section.idx - b.section.idx);
-  }, [bank, answers]);
+  }, [bank, questions]);
 
   const total = groups.reduce((n, g) => n + g.questions.length, 0);
   const [filter, setFilter] = useState('all');
@@ -33,6 +32,9 @@ export default function SessionAgenda({ bank, answers, selectedId, onSelect }) {
         <h3>{t('session.v1.agenda_title')}</h3>
         <span className="sess-count">{doneCount} / {total}</span>
       </header>
+      <div className="seg sess-scope" role="group" aria-label={t('session.v1.scope_label')}>
+        {['support', 'all'].map(k => <button key={k} type="button" className={scope === k ? 'on' : ''} aria-pressed={scope === k} onClick={() => onScope(k)}>{t(`session.v1.scope_${k}`)}</button>)}
+      </div>
 
       {groups.length === 0 ? (
         <p className="muted small">{t('session.v1.empty_support')}</p>
@@ -70,7 +72,7 @@ export default function SessionAgenda({ bank, answers, selectedId, onSelect }) {
                       const style = { background: hue.bg, color: hue.fg };
                       return (
                         <li key={q.id}>
-                          <button type="button"
+                          <button type="button" title={answers[q.id]?.support ? t('session.needs_flag') : undefined}
                             className={`sess-pill ${sel ? 'on' : ''} ${filled ? 'filled' : ''}`}
                             style={style}
                             onClick={() => onSelect(q.id)}>

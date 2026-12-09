@@ -7,7 +7,7 @@ import DuePicker from './DuePicker';
 
 const BLANK = { coach_notes: '', coach_action: '', coach_owner: '', due: '' };
 
-export default function SessionNotes({ question, answer, section, due, onSaveAnswer, onSaveDue, onPrev, onNext, hasPrev, hasNext, position, total }) {
+export default function SessionNotes({ question, answer, section, due, onSaveAnswer, onToggleSupport, onSaveDue, onPrev, onNext, hasPrev, hasNext, position, total }) {
   const { t, lang } = useI18n();
   const timers = useRef({});
   const latest = useRef(BLANK);
@@ -74,6 +74,10 @@ export default function SessionNotes({ question, answer, section, due, onSaveAns
           <span className="muted small">{t('session.v1.question_position', { n: position, total })}</span>
         </div>
         <h1 className="sess-stage-title">{pick(question, 'text', lang)}</h1>
+        <div className="sess-stage-flags">
+          {answer?.code ? <span className={`chip c${answer.code}`}>{t(`answer.short_${answer.code}`)}</span> : <span className="chip cnone">{t('report.no_answer')}</span>}
+          <label className="check flag"><input type="checkbox" checked={!!answer?.support} onChange={e => onToggleSupport(e.target.checked)} /><span>{t('session.needs_flag')}</span></label>
+        </div>
 
         <h2 className="sess-h2">{t('session.v1.h_notes')}</h2>
         <textarea className="sess-field" rows={5} placeholder={t('session.v1.ph_notes')}

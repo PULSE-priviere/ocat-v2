@@ -17,8 +17,8 @@ export default async function handler(req, res) {
   // Plan partagé : lignes dérivées de la session (action, responsable) + échéances choisies par le coach
   if (p && p.status === 'shared') {
     const byQ = Object.fromEntries((answers || []).map(x => [x.question_id, x]));
-    plan = planRows(questions, byQ, p.items).filter(r => r.kept).map(r => ({
-      id: r.q.id, questionId: r.q.id, title: '', action: r.a.coach_action || '', owner: r.a.coach_owner || '', due: r.due }));
+    plan = planRows(questions, byQ, p.items).filter(r => r.kept && String(r.a.coach_action || '').trim()).map(r => ({
+      id: r.q.id, questionId: r.q.id, title: '', action: r.a.coach_action || '', owner: r.a.coach_owner || '', due: r.due, dueRaw: r.dueRaw }));
   }
   let coach = null;
   if (s.coach_id) {

@@ -2,6 +2,7 @@
 // Stockée comme chaîne : 'YYYY-MM-DD', 'YYYY-MM-DD..YYYY-MM-DD' ou 'YYYY-Qx'.
 import { useMemo, useState } from 'react';
 import { useI18n } from '../../lib/i18n';
+import { formatDue } from '../../lib/plan';
 
 const Q_START = { 1: '01-01', 2: '04-01', 3: '07-01', 4: '10-01' };
 
@@ -25,14 +26,7 @@ export function dueStartISO(raw) {
   return '';
 }
 
-export function dueLabel(raw, lang = 'fr') {
-  const p = parseDue(raw);
-  const fmt = iso => new Date(`${iso}T12:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' });
-  if (p.kind === 'date') return fmt(p.date);
-  if (p.kind === 'range') return `${new Date(`${p.from}T12:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'short' })} → ${fmt(p.to)}`;
-  if (p.kind === 'quarter') return `T${p.q} ${p.year}`;
-  return '';
-}
+export function dueLabel(raw, lang = 'fr') { return formatDue(raw, lang); }
 
 export default function DuePicker({ value, onChange }) {
   const { t } = useI18n();
