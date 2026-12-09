@@ -135,7 +135,7 @@ export default function Cohort({ project, cohort, coaches, owner, reload }) {
                 return <td><input type="checkbox" aria-label={safeStr(r.subject.name)} checked={on}
                   onChange={() => setPicked(p => { const n = new Set(p); on ? n.delete(r.subject.id) : n.add(r.subject.id); return n; })} /></td>;
               })() : null}
-              <td><Link href={`/staff/subject/${r.subject.id}?tab=${STAGE_TAB[r.stage]}`}><b>{safeStr(r.subject.name)}</b></Link><br /><small className="muted">{[contactName(r.subject), safeStr(r.subject.email), countryName(r.subject.country, lang)].filter(Boolean).join(' · ')}</small></td>
+              <td><Link data-tour="cohort-org" href={`/staff/subject/${r.subject.id}?tab=${STAGE_TAB[r.stage]}`}><b>{safeStr(r.subject.name)}</b></Link><br /><small className="muted">{[contactName(r.subject), safeStr(r.subject.email), countryName(r.subject.country, lang)].filter(Boolean).join(' · ')}</small></td>
               {owner ? (
                 <td>
                   <select aria-label={t('cohort.coach')} value={r.subject.coach_id || ''} onChange={e => assign(r.subject.id, e.target.value)}>

@@ -2,6 +2,7 @@ import Head from 'next/head';
 import { LangProvider } from '../lib/i18n';
 import appConfig from '../app.config';
 import '../styles/globals.css';
+import DemoTour from '../components/DemoTour';
 
 // Les couleurs de la configuration deviennent des variables CSS
 const vars = Object.entries(appConfig.colors).map(([k, v]) => `--${k}:${v};`).join('');
@@ -15,6 +16,7 @@ export default function App({ Component, pageProps }) {
         <style>{`:root{${vars}--font:'${appConfig.font.family}',system-ui,-apple-system,'Segoe UI',sans-serif;}`}</style>
       </Head>
       <Component {...pageProps} />
+      <DemoTour />
     </LangProvider>
   );
 }

@@ -133,7 +133,7 @@ export default function SubjectPage() {
 
       {current ? <StageTracker stage={stage} date={current.session_date} /> : null}
       <nav className="tabs" role="tablist">
-        {TABS.map(k => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t(`subject.tab_${k}`)}</button>)}
+        {TABS.map(k => <button key={k} data-tour={`subject-tab-${k}`} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t(`subject.tab_${k}`)}</button>)}
       </nav>
       {tab === 'settings' || !current ? (
         <SettingsTab assessment={current} link={link} onAction={action} onUpdate={updateAssessment}

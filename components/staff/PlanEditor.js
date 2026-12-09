@@ -60,8 +60,8 @@ export default function PlanEditor({ assessment, bank, answers, onStatus }) {
               <option value="fr">{t('plan.lang_fr')}</option><option value="en">{t('plan.lang_en')}</option>
             </select>
           </label>
-          <a className="btn" href={`/staff/plan/${assessment.id}?lang=${docLang}&format=pdf`} target="_blank" rel="noreferrer"><Icon name="download" size={15} />{t('plan.dl_pdf')}</a>
-          <a className="btn" href={`/staff/plan/${assessment.id}?lang=${docLang}&format=docx`} target="_blank" rel="noreferrer"><Icon name="download" size={15} />{t('plan.dl_word')}</a>
+          <a className="btn" href={`/staff/plan/${assessment.id}?lang=${docLang}&format=pdf`} target="_blank" rel="noreferrer" data-tour="plan-pdf"><Icon name="download" size={15} />{t('plan.dl_pdf')}</a>
+          <a className="btn" href={`/staff/plan/${assessment.id}?lang=${docLang}&format=docx`} target="_blank" rel="noreferrer" data-tour="plan-word"><Icon name="download" size={15} />{t('plan.dl_word')}</a>
         </div>
         {state ? <span className="muted small">{t(`save.${state}`)}</span> : null}
       </div>

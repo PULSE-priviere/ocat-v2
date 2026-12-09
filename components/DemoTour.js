@@ -1,0 +1,191 @@
+// components/DemoTour.js
+// Tuto guidé de démo : bouton « ? Tuto » en bas à gauche, cercle orange posé sur l'élément à cliquer
+// et bulle d'instruction. Le cercle laisse passer les clics (pointer-events:none) ; un clic réel sur la cible
+// fait passer à l'étape suivante, même après un changement de page (progression en sessionStorage).
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { useRouter } from 'next/router';
+
+// ---- ÉTAPES (modifiables) ----
+// target : sélecteur CSS, ou liste de sélecteurs (le premier trouvé est utilisé) ; null = étape d'information
+// action : 'click' (avance au clic sur la cible) | 'next' (bouton Suivant)
+export const STEPS_ORG = [
+  { target: null, action: 'next', text: 'Bienvenue sur le dossier de l’organisation. Suivez le cercle orange : il vous montre où cliquer.' },
+  { target: '[data-tour="osc-progress"]', action: 'next', text: 'Voici l’avancement du diagnostic, mis à jour à chaque réponse.' },
+  { target: '[data-tour="osc-profile"]', action: 'next', text: 'Vérifiez les informations de l’organisation (bouton « Modifier » si besoin), puis cliquez Suivant.' },
+  { target: '[data-tour="osc-nav-home"]', action: 'click', text: 'Cliquez ici pour ouvrir le questionnaire.' },
+  { target: '[data-tour="osc-tile"]', action: 'click', text: 'Cliquez sur une section pour l’ouvrir.' },
+  { target: '[data-tour="osc-answer"]', action: 'click', text: 'Choisissez une réponse : elle est enregistrée automatiquement.' },
+  { target: '[data-tour="osc-nav-plan"]', action: 'click', text: 'Cliquez ici pour voir le plan d’accompagnement partagé par le coach.' },
+  { target: '[data-tour="osc-nav-report"]', action: 'click', text: 'Cliquez ici pour voir le rapport et le profil (disponible après envoi du diagnostic).' },
+  { target: null, action: 'next', text: 'C’est tout pour le parcours organisation !' },
+];
+
+export const STEPS_COACH = [
+  { target: null, action: 'next', text: 'Bienvenue dans l’espace équipe. On vous guide de la liste des projets jusqu’au plan d’accompagnement.' },
+  { target: ['[data-tour="side-projects"]', '[data-tour="demo-project"]'], action: 'click', text: 'Cliquez ici pour ouvrir la liste des projets.' },
+  { target: ['[data-tour="demo-project"]', '[data-tour="project-card"]', '[data-tour="side-project"]'], action: 'click', text: 'Ouvrez le projet fictif « Projet démo ».' },
+  { target: '[data-tour="cohort-org"]', action: 'next', text: 'La cohorte : toutes les organisations du projet et l’avancement de leur diagnostic.' },
+  { target: '[data-tour="side-needs"]', action: 'click', text: 'Cliquez ici pour voir les besoins d’accompagnement repérés.' },
+  { target: '[data-tour="side-team"]', action: 'click', text: 'Cliquez ici pour voir l’équipe du projet (coachs, responsables).' },
+  { target: '[data-tour="side-cohort"]', action: 'click', text: 'Revenez à la cohorte.' },
+  { target: '[data-tour="cohort-org"]', action: 'click', text: 'Cliquez sur une organisation pour ouvrir sa fiche.' },
+  { target: '[data-tour="subject-tab-recap"]', action: 'click', text: 'Le récapitulatif : résultats du diagnostic et points d’attention.' },
+  { target: '[data-tour="subject-tab-session"]', action: 'click', text: 'Cliquez ici pour préparer et mener la séance avec l’organisation.' },
+  { target: '[data-tour="subject-tab-plan"]', action: 'click', text: 'Cliquez ici pour ouvrir le plan d’accompagnement.' },
+  { target: ['[data-tour="plan-pdf"]', '[data-tour="plan-word"]'], action: 'next', text: 'Le plan s’exporte en PDF ou en Word pour être partagé. Fin du tuto !' },
+];
+
+const TOURS = { org: STEPS_ORG, coach: STEPS_COACH };
+const KEY = 'ocat_tour';
+const URL_KEY = 'ocat_tour_org_url';
+const ORANGE = '#f97316';
+
+const visible = (el) => el && el.getClientRects().length > 0;
+const findTarget = (t) => {
+  if (!t) return null;
+  for (const sel of Array.isArray(t) ? t : [t]) {
+    const el = Array.from(document.querySelectorAll(sel)).find(visible);
+    if (el) return el;
+  }
+  return null;
+};
+
+export default function DemoTour() {
+  const router = useRouter();
+  const [state, setState] = useState(null); // { tour, step } ou null
+  const [menu, setMenu] = useState(false);
+  const [orgUrl, setOrgUrl] = useState('');
+  const [rect, setRect] = useState(null);
+  const [waited, setWaited] = useState(0);
+  const target = useRef(null);
+
+  useEffect(() => {
+    try { const s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (s && TOURS[s.tour]) setState(s); } catch {}
+    setOrgUrl(localStorage.getItem(URL_KEY) || '');
+  }, []);
+
+  const steps = state ? TOURS[state.tour] : [];
+  const cur = state ? steps[state.step] : null;
+
+  const go = useCallback((tour, n) => {
+    if (!tour || n < 0 || n >= TOURS[tour].length) { sessionStorage.removeItem(KEY); setState(null); setRect(null); return; }
+    const s = { tour, step: n };
+    sessionStorage.setItem(KEY, JSON.stringify(s));
+    setState(s); setRect(null); setWaited(0);
+  }, []);
+
+  const startOrg = () => {
+    const url = orgUrl.trim();
+    setMenu(false);
+    if (router.asPath.startsWith('/a/')) { go('org', 0); return; }
+    if (!url) return;
+    localStorage.setItem(URL_KEY, url);
+    go('org', 0);
+    window.location.href = url;
+  };
+  const startCoach = () => { setMenu(false); go('coach', 0); if (router.pathname !== '/staff') router.push('/staff'); };
+
+  // Suivi de la cible (attente si la page charge encore)
+  useEffect(() => {
+    if (!cur) return;
+    const tick = () => {
+      const el = findTarget(cur.target);
+      target.current = el;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        setRect({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height });
+      } else { setRect(null); setWaited((w) => w + 1); }
+    };
+    tick();
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [cur]);
+
+  // Clic réel sur la cible → étape suivante
+  useEffect(() => {
+    if (!cur || cur.action !== 'click') return;
+    const onClick = (e) => {
+      const el = target.current;
+      if (el && el.contains(e.target)) setTimeout(() => go(state.tour, state.step + 1), 60);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [cur, state, go]);
+
+  const W = typeof window !== 'undefined' ? window.innerWidth : 1200;
+  const H = typeof window !== 'undefined' ? window.innerHeight : 800;
+  const size = rect ? Math.max(48, Math.min(Math.max(rect.w, rect.h) + 24, 180)) : 0;
+  const below = rect && rect.y + size / 2 + 170 < H;
+  const bubble = rect
+    ? { left: Math.min(Math.max(rect.x - 160, 12), W - 332), top: below ? rect.y + size / 2 + 14 : Math.max(12, rect.y - size / 2 - 160) }
+    : { left: '50%', top: '38%', transform: 'translateX(-50%)' };
+  const lost = cur && cur.target && !rect && waited > 8; // ≈ 2 s sans cible
+
+  return (
+    <>
+      {cur && (
+        <div className="dt-layer">
+          {rect && <div className="dt-ring" style={{ left: rect.x - size / 2, top: rect.y - size / 2, width: size, height: size }} />}
+          <div className="dt-bubble" style={bubble} role="dialog" aria-live="polite">
+            <div className="dt-step">{state.tour === 'org' ? 'Organisation' : 'Coach'} · étape {state.step + 1} / {steps.length}</div>
+            <div className="dt-text">{cur.text}</div>
+            {cur.target && !rect && <div className="dt-hint">{lost ? 'Élément introuvable sur cette page.' : 'Chargement…'}</div>}
+            <div className="dt-row">
+              <button className="dt-btn" onClick={() => go(null)}>Quitter</button>
+              <span style={{ display: 'flex', gap: 6 }}>
+                {state.step > 0 && <button className="dt-btn" onClick={() => go(state.tour, state.step - 1)}>Retour</button>}
+                {(cur.action === 'next' || lost) && (
+                  <button className="dt-btn dt-main" onClick={() => go(state.tour, state.step + 1)}>
+                    {state.step === steps.length - 1 ? 'Terminer' : cur.action === 'next' ? 'Suivant' : 'Passer'}
+                  </button>
+                )}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+      {menu && !state && (
+        <div className="dt-menu">
+          <div className="dt-step">Choisir un parcours</div>
+          <button className="dt-choice" onClick={startCoach}><b>Parcours coach</b><span>Espace équipe → projet → fiche → plan</span></button>
+          <div className="dt-choice dt-org">
+            <b>Parcours organisation</b>
+            {router.asPath.startsWith('/a/')
+              ? <span>Sur ce dossier d&rsquo;organisation</span>
+              : <input value={orgUrl} onChange={(e) => setOrgUrl(e.target.value)} placeholder="Lien /a/… affiché par npm run demo (OSC Démo Alpha)" />}
+            <button className="dt-btn dt-main" onClick={startOrg} disabled={!router.asPath.startsWith('/a/') && !orgUrl.trim()}>Démarrer</button>
+          </div>
+        </div>
+      )}
+      <button className="dt-fab" onClick={() => (state ? go(null) : setMenu(!menu))}>
+        {state ? '✕ Arrêter le tuto' : menu ? '✕ Fermer' : '? Tuto'}
+      </button>
+      <style>{`
+        .dt-layer{position:fixed;inset:0;z-index:9998;pointer-events:none}
+        .dt-ring{position:fixed;border-radius:50%;background:rgba(249,115,22,.35);border:3px solid ${ORANGE};pointer-events:none;
+          transition:left .25s ease,top .25s ease,width .25s ease,height .25s ease;animation:dtPulse 1.4s ease-in-out infinite}
+        .dt-bubble,.dt-menu{position:fixed;width:320px;padding:14px 16px;background:#fff;color:#1f2937;border-radius:14px;
+          box-shadow:0 12px 32px rgba(0,0,0,.22);pointer-events:auto;font:14px/1.45 var(--font,system-ui);
+          transition:left .25s ease,top .25s ease;animation:dtIn .2s ease-out}
+        .dt-menu{left:16px;bottom:70px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+        .dt-step{font-size:11px;color:${ORANGE};font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+        .dt-hint{margin-top:6px;font-size:12px;color:#6b7280}
+        .dt-row{display:flex;justify-content:space-between;margin-top:12px;gap:8px}
+        .dt-btn{background:#f3f4f6;color:#374151;border:0;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+        .dt-btn:disabled{opacity:.5;cursor:default}
+        .dt-main{background:${ORANGE};color:#fff}
+        .dt-choice{display:flex;flex-direction:column;gap:4px;text-align:left;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}
+        .dt-choice span{font-size:12px;color:#6b7280}
+        .dt-org{cursor:default}
+        .dt-org input{font:inherit;font-size:12px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:6px}
+        .dt-org .dt-btn{align-self:flex-start}
+        .dt-fab{position:fixed;left:16px;bottom:16px;z-index:9999;padding:10px 16px;border-radius:999px;border:0;background:${ORANGE};
+          color:#fff;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+        @keyframes dtPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.12);opacity:.75}}
+        @keyframes dtIn{from{opacity:0;transform:translateY(4px)}}
+        @media print{.dt-fab,.dt-layer,.dt-menu{display:none}}
+      `}</style>
+    </>
+  );
+}

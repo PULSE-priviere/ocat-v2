@@ -101,7 +101,7 @@ export default function ProjectsHome({ staff, projects }) {
           {projects.map(p => {
             const s = stats?.[p.id] || { osc: 0, submitted: 0, owners: [], coaches: [] };
             return (
-              <Link key={p.id} href={`/staff?p=${p.id}&tab=cohort`} className="projcard">
+              <Link key={p.id} href={`/staff?p=${p.id}&tab=cohort`} className="projcard" data-tour={/d[ée]mo/i.test(p.name || "") ? "demo-project" : "project-card"}>
                 <div className="pc-head">
                   <span className="sq lg" style={{ background: projectColor(staff.projects, p.id) }} />
                   <div>

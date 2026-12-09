@@ -305,7 +305,7 @@ function Question({ q, a, locked, extra, onChange }) {
       {['text', 'short', 'number', 'choice', 'multi'].includes(q.format) ? (
         <DataInput q={q} a={a} locked={locked} onChange={onChange} lang={lang} />
       ) : (
-        <fieldset className="opts" disabled={locked}>
+        <fieldset className="opts" data-tour="osc-answer" disabled={locked}>
           <legend className="sr">{pick(q, 'text', lang)}</legend>
           {(q.format === 'yesno' ? ['yes', 'no'] : SCALE).map(c => (
             <label key={c} className={`opt ${code === c ? 'on' : ''}`}>
@@ -448,10 +448,10 @@ function OscNav({ data, progress, view, go }) {
   const submitted = data.assessment.status !== 'in_progress';
   return (
     <nav className="sidenav" aria-label={t('staff.menu')}>
-      <button type="button" className={`sideitem ${view === 'dashboard' ? 'on' : ''}`} onClick={() => go('dashboard')}><Icon name="home" />{t('osc.nav_dashboard')}</button>
-      <button type="button" className={`sideitem ${view === 'home' ? 'on' : ''}`} onClick={() => go('home')}><Icon name="list" />{t('osc.nav_diagnostic')}</button>
-      <button type="button" className={`sideitem ${view === 'plan' ? 'on' : ''}`} onClick={() => go('plan')}><Icon name="clipboard" />{t('osc.nav_plan')}</button>
-      {submitted ? <button type="button" className={`sideitem ${view === 'report' ? 'on' : ''}`} onClick={() => go('report')}><Icon name="file" />{t('osc.nav_report')}</button> : null}
+      <button type="button" className={`sideitem ${view === 'dashboard' ? 'on' : ''}`} data-tour="osc-nav-dashboard" onClick={() => go('dashboard')}><Icon name="home" />{t('osc.nav_dashboard')}</button>
+      <button type="button" className={`sideitem ${view === 'home' ? 'on' : ''}`} data-tour="osc-nav-home" onClick={() => go('home')}><Icon name="list" />{t('osc.nav_diagnostic')}</button>
+      <button type="button" className={`sideitem ${view === 'plan' ? 'on' : ''}`} data-tour="osc-nav-plan" onClick={() => go('plan')}><Icon name="clipboard" />{t('osc.nav_plan')}</button>
+      {submitted ? <button type="button" className={`sideitem ${view === 'report' ? 'on' : ''}`} data-tour="osc-nav-report" onClick={() => go('report')}><Icon name="file" />{t('osc.nav_report')}</button> : null}
       <p className="sidehead">{t('osc.nav_sections')}</p>
       {progress.map(p => (
         <button type="button" key={p.section.id} className={`sideitem sec ${view === p.section.id ? 'on' : ''}`} onClick={() => go(p.section.id)}>

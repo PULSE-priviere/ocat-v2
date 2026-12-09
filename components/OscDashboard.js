@@ -42,7 +42,7 @@ export default function OscDashboard({ data, progress, onStart, onReport, savePr
       </section>
       <div className="dash">
         {appConfig.tools.includes('ocat') ? (
-          <section className="toolcard dark">
+          <section className="toolcard dark" data-tour="osc-progress">
             <div className="toolhead"><h3>{t('tools.ocat.title')}</h3><span className="pill glass">{t(`eval.${type}`)}</span></div>
             <p className="tool-desc">{t('tools.ocat.desc', { n: scored.length })}</p>
             <div className="tool-big"><span className="v">{pct} %</span><span className="l">{t('dashboard.progress', { done, total })} · {t(`astatus.${st}`)}</span></div>
@@ -50,7 +50,7 @@ export default function OscDashboard({ data, progress, onStart, onReport, savePr
             <button className="btn white" onClick={go}>{t(`dashboard.${cta}`)}</button>
           </section>
         ) : null}
-        <section className="card">
+        <section className="card" data-tour="osc-profile">
           <h2>{t('profile.title')}</h2>
           <OrgInfoForm value={data.subject} rows={rows} onSave={saveProfile} editable={!locked} countries={data.project.countries} orgTypes={data.project.org_types || []} />
         </section>
