@@ -191,7 +191,16 @@ export default function SessionPage() {
   };
 
   if (msg === 'forbidden') return <main className="page"><p className="error">{t('errors.forbidden')}</p></main>;
-  if (!assessment || !bank) return <main className="page"><p className="muted">{t('common.loading')}</p></main>;
+  if (!assessment || !bank) return (
+    <div className="sess-enter" role="status" aria-live="polite">
+      <div className="sess-enter-orbs" aria-hidden="true">
+        <span className="sess-enter-orb a" /><span className="sess-enter-orb b" />
+      </div>
+      <p className="sess-enter-title">{t('session.v1.entering')}</p>
+      <p className="sess-enter-sub">{t('session.v1.entering_sub')}</p>
+      <span className="sess-enter-bar" aria-hidden="true"><span /></span>
+    </div>
+  );
 
   return (
     <div className="sess-mode">

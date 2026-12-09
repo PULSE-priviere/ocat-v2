@@ -984,3 +984,22 @@ textarea.sess-field { min-height: 5rem; }
 .sess-recap-q { font-size: 0.84rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .sess-recap-kept { opacity: 0; font-size: 0.74rem; color: var(--t3); transition: opacity 0.12s; }
 .sess-recap-card:hover .sess-recap-kept, .sess-recap-card.on .sess-recap-kept { opacity: 1; }
+
+/* ── Séance : écran d'entrée (deux cercles, coach et structure, qui se rejoignent) ── */
+.sess-enter { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; text-align: center; gap: 0.4rem; background: radial-gradient(ellipse at 50% 40%, #FFF6F3 0%, #FAFAF9 60%); animation: sessFade 0.4s ease both; }
+.sess-enter-orbs { position: relative; width: 120px; height: 72px; margin-bottom: 1.4rem; }
+.sess-enter-orb { position: absolute; top: 6px; width: 60px; height: 60px; border-radius: 999px; mix-blend-mode: multiply; }
+.sess-enter-orb.a { left: 0; background: rgba(224,83,61,0.55); animation: sessOrbA 2.4s cubic-bezier(.45,0,.2,1) infinite; }
+.sess-enter-orb.b { right: 0; background: rgba(47,143,131,0.5); animation: sessOrbB 2.4s cubic-bezier(.45,0,.2,1) infinite; }
+.sess-enter-title { margin: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; color: var(--t1); animation: sessRise 0.6s 0.15s ease both; }
+.sess-enter-sub { margin: 0; font-size: 0.88rem; color: var(--t3); max-width: 34ch; animation: sessRise 0.6s 0.3s ease both; }
+.sess-enter-bar { display: block; width: 120px; height: 2px; margin-top: 1.4rem; background: var(--b1); border-radius: 2px; overflow: hidden; animation: sessRise 0.6s 0.45s ease both; }
+.sess-enter-bar span { display: block; width: 40%; height: 100%; background: var(--accent, #E0533D); border-radius: 2px; animation: sessBar 1.4s ease-in-out infinite; }
+.sess-mode { animation: sessIn 0.5s ease both; }
+@keyframes sessOrbA { 0%,100% { transform: translateX(0); } 50% { transform: translateX(26px) scale(1.05); } }
+@keyframes sessOrbB { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-26px) scale(1.05); } }
+@keyframes sessBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@keyframes sessRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes sessFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sessIn { from { opacity: 0; transform: scale(0.99); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sess-enter *, .sess-enter, .sess-mode { animation: none !important; } }
