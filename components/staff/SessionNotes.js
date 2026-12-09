@@ -75,9 +75,20 @@ export default function SessionNotes({ question, answer, section, due, onSaveAns
         </div>
         <h1 className="sess-stage-title">{pick(question, 'text', lang)}</h1>
         <div className="sess-stage-flags">
-          {answer?.code ? <span className={`chip c${answer.code}`}>{t(`answer.short_${answer.code}`)}</span> : <span className="chip cnone">{t('report.no_answer')}</span>}
           <label className="check flag"><input type="checkbox" checked={!!answer?.support} onChange={e => onToggleSupport(e.target.checked)} /><span>{t('session.needs_flag')}</span></label>
         </div>
+
+        {question.format === 'scale' || question.format === 'yesno' ? (<>
+          <h2 className="sess-h2">{t('session.v1.h_answer')}</h2>
+          <div className="opts compact">
+            {(question.format === 'yesno' ? ['yes', 'no'] : ['NA', '1', '2', '3']).map(c => (
+              <button key={c} type="button" className={`opt ${answer?.code === c ? 'on' : ''}`} aria-pressed={answer?.code === c}
+                onClick={() => answer?.code !== c && onSaveAnswer({ code: c })}>{t(`answer.short_${c}`)}</button>
+            ))}
+            {answer?.edited_by_coach ? <span className="pill grey">{t('session.edited')}</span> : null}
+          </div>
+          <p className="muted small">{t('session.v1.answer_hint')}</p>
+        </>) : null}
 
         <h2 className="sess-h2">{t('session.v1.h_notes')}</h2>
         <textarea className="sess-field" rows={5} placeholder={t('session.v1.ph_notes')}

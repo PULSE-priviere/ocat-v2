@@ -496,13 +496,16 @@
    "restore_line": "Put back in plan",
    "removed": "Removed",
    "unlock_validated": "The plan is already validated. Your changes will put it back to draft: it will need to be validated again. Continue?",
-   "unlock_shared": "The plan is already shared with the organisation. Your changes will put it back to draft: the organisation will no longer see it until you share it again. Continue?"
+   "unlock_shared": "The plan is already shared with the organisation. Your changes will put it back to draft: the organisation will no longer see it until you share it again. Continue?",
+   "h_answer": "Organisation’s answer",
+   "answer_hint": "Adjust the answer if the organisation over-rated itself: the score is recalculated."
   },
   "summary": "{n} questions covered · {m} actions defined · {d} with a due date",
   "see_plan": "See the plan",
   "resume_session": "Resume the session",
   "help_title": "How does it work?",
-  "help": "Everything is entered in the session: notes, action, owner and due date for each question, plus the order of the plan lines. The status switches to “In progress” as soon as a note or action is written. Finish the session, then validate and share the plan in the Plan tab."
+  "help": "Everything is entered in the session: notes, action, owner and due date for each question, plus the order of the plan lines. The status switches to “In progress” as soon as a note or action is written. Finish the session, then validate and share the plan in the Plan tab.",
+  "edited": "Edited by the coach"
  },
  "plan": {
   "title": "Support plan",
@@ -834,22 +837,17 @@
   "next_validated": "Share the plan",
   "next_shared": "Done",
   "s_questionnaire": "Questionnaire",
-  "s_planning": "Scheduling",
   "s_session": "Session",
-  "s_plan": "Plan",
-  "s_shared": "Shared"
+  "s_plan": "Support plan",
+  "s_shared": "Sharing"
  },
  "sess": {
-  "mode_hint": "Self-assessment: the organisation answered on its own. Guided: answers were given with a coach.",
-  "mode": "Administration mode",
-  "title": "Session status",
   "status": "Status",
   "date": "Session date",
   "to_plan": "To schedule",
   "planned": "Scheduled",
   "in_progress": "In progress",
-  "done": "Completed",
-  "hint": "The status switches to \"In progress\" by itself as soon as you enter a note or an action. Mark the session \"Completed\" when you are done: the plan then awaits your approval (Plan tab: Draft, then Approved, then Shared)."
+  "done": "Completed"
  },
  "coach": {
   "eyebrow": "Coach area",

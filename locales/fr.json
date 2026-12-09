@@ -496,13 +496,16 @@
    "restore_line": "Remettre dans le plan",
    "removed": "Retirée",
    "unlock_validated": "Le plan est déjà validé. Vos modifications le remettront en brouillon : il faudra le valider à nouveau. Continuer ?",
-   "unlock_shared": "Le plan est déjà partagé avec l’organisation. Vos modifications le remettront en brouillon : l’organisation ne le verra plus jusqu’au prochain partage. Continuer ?"
+   "unlock_shared": "Le plan est déjà partagé avec l’organisation. Vos modifications le remettront en brouillon : l’organisation ne le verra plus jusqu’au prochain partage. Continuer ?",
+   "h_answer": "Réponse de l’organisation",
+   "answer_hint": "Ajustez la réponse si l’organisation s’est sur-évaluée : le score est recalculé."
   },
   "summary": "{n} questions traitées · {m} actions définies · {d} avec échéance",
   "see_plan": "Voir le plan",
   "resume_session": "Reprendre la séance",
   "help_title": "Comment ça marche ?",
-  "help": "Tout se saisit dans la séance : notes, action, responsable et échéance de chaque question, ainsi que l’ordre des lignes du plan. Le statut passe tout seul à « En cours » dès la première note ou action. Terminez la séance, puis validez et partagez le plan dans l’onglet Plan."
+  "help": "Tout se saisit dans la séance : notes, action, responsable et échéance de chaque question, ainsi que l’ordre des lignes du plan. Le statut passe tout seul à « En cours » dès la première note ou action. Terminez la séance, puis validez et partagez le plan dans l’onglet Plan.",
+  "edited": "Modifiée par le coach"
  },
  "plan": {
   "title": "Plan d'accompagnement",
@@ -834,22 +837,17 @@
   "next_validated": "Partager le plan",
   "next_shared": "Terminé",
   "s_questionnaire": "Questionnaire",
-  "s_planning": "Planification",
   "s_session": "Session",
-  "s_plan": "Plan",
-  "s_shared": "Partagé"
+  "s_plan": "Plan d'accompagnement",
+  "s_shared": "Partage"
  },
  "sess": {
-  "mode_hint": "Auto-évaluation : l'organisation a répondu seule. Passation guidée : les réponses ont été données avec un coach.",
-  "mode": "Mode de passation",
-  "title": "Statut de la session",
   "status": "Statut",
   "date": "Date de la session",
   "to_plan": "À planifier",
   "planned": "Planifiée",
   "in_progress": "En cours",
-  "done": "Terminée",
-  "hint": "Le statut passe tout seul à « En cours » dès que vous saisissez une note ou une action. Marquez la session « Terminée » quand vous avez fini : le plan attend alors votre validation (onglet Plan : Brouillon, puis Validé, puis Partagé)."
+  "done": "Terminée"
  },
  "coach": {
   "eyebrow": "Espace coach",

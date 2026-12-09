@@ -9,7 +9,7 @@ export function StageBadge({ stage, date }) {
   return <span className="stagepill" data-stage={stage}>{t(`stage.${stage}`)}{when}</span>;
 }
 
-const STEPS = ['questionnaire', 'planning', 'session', 'plan', 'shared'];
+const STEPS = ['questionnaire', 'session', 'plan', 'shared'];
 
 export function StageTracker({ stage, date }) {
   const { t } = useI18n();
