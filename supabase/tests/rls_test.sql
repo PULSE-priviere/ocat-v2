@@ -248,8 +248,9 @@ do $$ begin
   insert into results values ('need_status refuse un besoin d''un autre projet', false);
 exception when others then insert into results values ('need_status refuse un besoin d''un autre projet', sqlerrm = 'need_of_other_project'); end $$;
 
--- L'owner lit les séances de son projet
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
+-- L'owner lit les séances de son projet : ici coach2 (d), seul owner restant de P1 (b s'est retiré plus haut),
+-- et coach d'OSC B seulement : il ne lit la séance d'OSC A que par son rôle d'owner
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', true);
 insert into results select 'owner lit les séances de son projet',
   (select count(*) from coaching_sessions where assessment_id = '60000000-0000-0000-0000-000000000001') >= 1;
 
