@@ -142,6 +142,7 @@
   "support_requested": "Support requested"
  },
  "errors": {
+  "load_failed": "Loading failed ({msg}). Try again; if it persists, tell the administrator.",
   "analytics_not_installed": "The Analytics tab needs migration 0017: run supabase/migrations/0017_analytics.sql in Supabase.",
   "title_invalid_link": "Invalid link",
   "title_expired_link": "Link expired",

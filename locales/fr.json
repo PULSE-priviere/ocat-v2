@@ -142,6 +142,7 @@
   "support_requested": "Appui demandé"
  },
  "errors": {
+  "load_failed": "Le chargement a échoué ({msg}). Réessayez ; si cela persiste, prévenez l'administrateur.",
   "analytics_not_installed": "L'onglet Analytics demande la migration 0017 : exécutez supabase/migrations/0017_analytics.sql dans Supabase.",
   "title_invalid_link": "Lien non valide",
   "title_expired_link": "Lien expiré",

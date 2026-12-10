@@ -55,8 +55,9 @@ export default function SubjectPage() {
   useEffect(() => {
     if (!query.id || staff.loading) return;
     (async () => {
-      const { data: s } = await sb().from('subjects')
-        .select('*, project:projects(id, name, framework_id, countries, org_types), coach:profiles(name, first_name, last_name, email)').eq('id', query.id).maybeSingle();
+      const { data: s, error: e } = await sb().from('subjects')
+        .select('*, project:projects(id, name, framework_id, countries, org_types), coach:profiles!subjects_coach_id_fkey(name, first_name, last_name, email)').eq('id', query.id).maybeSingle();
+      if (e) { console.error(e); return setMsg('load_failed:' + e.message); }
       if (!s) return setMsg('forbidden');
       const { data: list } = await sb().from('assessments').select('*').eq('subject_id', s.id);
       const sorted = (list || []).sort((a, b) => EVAL_ORDER.indexOf(a.type) - EVAL_ORDER.indexOf(b.type) || a.created_at.localeCompare(b.created_at));
@@ -145,7 +146,7 @@ export default function SubjectPage() {
           ) : null}
           {current ? <StageBadge stage={stage} date={current.session_date} /> : null}
         </>} />
-      {msg && msg !== 'forbidden' ? <p className="error">{t(`errors.${msg}`)}</p> : null}
+      {msg && msg !== 'forbidden' ? <p className="error">{msg.startsWith('load_failed:') ? t('errors.load_failed', { msg: msg.slice(12) }) : t(`errors.${msg}`)}</p> : null}
 
       <div className="sx-tabs" role="tablist" aria-label={t('stage.title')}>
         {current ? STEPS.map((k, i) => {

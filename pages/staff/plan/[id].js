@@ -24,8 +24,9 @@ export default function PlanExport() {
   useEffect(() => {
     if (!query.id) return;
     (async () => {
-      const { data: a } = await sb().from('assessments')
-        .select('*, subject:subjects(name, project:projects(id, name, framework_id), coach:profiles(name, first_name, last_name, email))').eq('id', query.id).maybeSingle();
+      const { data: a, error: e } = await sb().from('assessments')
+        .select('*, subject:subjects(name, project:projects(id, name, framework_id), coach:profiles!subjects_coach_id_fkey(name, first_name, last_name, email))').eq('id', query.id).maybeSingle();
+      if (e) { console.error(e); return setRaw({ error: true, msg: e.message }); }
       if (!a) return setRaw({ error: true });
       const bank = await loadBank(sb(), a.subject.project.framework_id, a.id, a.subject.project.id);
       const { data: list } = await sb().from('assessments').select('id, type, created_at').eq('subject_id', a.subject_id);
@@ -71,7 +72,7 @@ export default function PlanExport() {
     else if (query.format === 'pdf') setTimeout(() => window.print(), 600);
   }, [d, lang, query.lang, query.format]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (raw?.error) return <p className="page error">{t('errors.forbidden')}</p>;
+  if (raw?.error) return <p className="page error">{raw.msg ? t('errors.load_failed', { msg: raw.msg }) : t('errors.forbidden')}</p>;
   if (!d) return <p className="page">{t('common.loading')}</p>;
   return (
     <main className="plandoc-wrap">
