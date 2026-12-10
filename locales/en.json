@@ -194,7 +194,8 @@
   "mail_smtp_error": "Sending over SMTP failed.",
   "mail_smtp_config": "SMTP_USER and SMTP_PASS are not set in the Vercel variables.",
   "midline_url_missing": "The email body must contain {url}.",
-  "midline_text_missing": "Email subject and body are required."
+  "midline_text_missing": "Email subject and body are required.",
+  "subject_has_other_assessments": "This organisation has other assessments: it cannot be deleted."
  },
  "login": {
   "title": "Team sign-in",
@@ -284,7 +285,12 @@
   "stale_link_hint": "Came in through the personal link of someone who was no longer a coach on this project: to assign.",
   "unassigned": "{n} organisation(s) without coach.",
   "unassigned_stale": "{n} organisation(s) without coach, including {s} through a former coach link.",
-  "show_unassigned": "Show organisations to assign"
+  "show_unassigned": "Show organisations to assign",
+  "empty_hidden": "{n} empty record(s) (no answers) left out of the counts.",
+  "show_empty": "Show",
+  "hide_empty": "Hide",
+  "empty_badge": "Empty record",
+  "empty_badge_hint": "No answers, nothing submitted, no coach work: often a duplicate. Left out of the counts."
  },
  "needs": {
   "title": "Aggregated needs",
@@ -1357,5 +1363,28 @@
   "bad": "The address must start with https://",
   "open": "Follow-up link",
   "open_d": "Open the project’s Airtable view"
+ },
+ "danger": {
+  "title": "Danger zone",
+  "desc": "Delete this assessment to clean up a duplicate or a mistake. Project owners and the administrator only.",
+  "delete_btn": "Delete this assessment ({type})",
+  "modal_title": "Delete the {type} assessment",
+  "lost_intro": "The following will be permanently deleted:",
+  "lost_answers": "the organisation's answers to this assessment;",
+  "lost_coach": "the coach's notes and actions, and the coaching sessions;",
+  "lost_plan": "the support plan for this assessment;",
+  "lost_needs": "the needs linked to these answers;",
+  "lost_link": "the organisation's personal link for this assessment: it will stop working.",
+  "kept_others": "The organisation's other assessments are not affected.",
+  "baseline_warning": "Warning: this is the baseline and the organisation already has a midline or an endline. Comparison with the baseline will no longer be possible.",
+  "airtable": "Rows already sent to Airtable are not deleted: remove them by hand if needed.",
+  "irreversible": "This cannot be undone.",
+  "backup": "Download a backup (CSV)",
+  "also_subject": "This is the only assessment: also delete the organisation.",
+  "type_name": "To confirm, type the organisation's name: {name}",
+  "cancel": "Cancel",
+  "confirm": "Delete the assessment",
+  "confirm_both": "Delete the assessment and the organisation",
+  "done": "Assessment deleted."
  }
 }

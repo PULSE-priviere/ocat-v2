@@ -194,7 +194,8 @@
   "mail_smtp_error": "L'envoi par SMTP a échoué.",
   "mail_smtp_config": "SMTP_USER et SMTP_PASS ne sont pas renseignés dans les variables Vercel.",
   "midline_url_missing": "Le corps de l'e-mail doit contenir {url}.",
-  "midline_text_missing": "Le sujet et le corps de l'e-mail sont obligatoires."
+  "midline_text_missing": "Le sujet et le corps de l'e-mail sont obligatoires.",
+  "subject_has_other_assessments": "Cette organisation a d'autres diagnostics : elle ne peut pas être supprimée."
  },
  "login": {
   "title": "Connexion de l'équipe",
@@ -284,7 +285,12 @@
   "stale_link_hint": "Entrée par le lien personnel d'une personne qui n'était plus coach du projet : à affecter.",
   "unassigned": "{n} organisation(s) sans coach.",
   "unassigned_stale": "{n} organisation(s) sans coach, dont {s} entrée(s) par le lien d'un ex-coach.",
-  "show_unassigned": "Voir les organisations à affecter"
+  "show_unassigned": "Voir les organisations à affecter",
+  "empty_hidden": "{n} dossier(s) vide(s) (aucune réponse) exclu(s) des compteurs.",
+  "show_empty": "Afficher",
+  "hide_empty": "Masquer",
+  "empty_badge": "Dossier vide",
+  "empty_badge_hint": "Aucune réponse, rien de soumis, aucun travail du coach : souvent un doublon. Exclu des compteurs."
  },
  "needs": {
   "title": "Besoins agrégés",
@@ -1357,5 +1363,28 @@
   "bad": "L’adresse doit commencer par https://",
   "open": "Lien de suivi",
   "open_d": "Ouvrir la vue Airtable du projet"
+ },
+ "danger": {
+  "title": "Zone de danger",
+  "desc": "Supprimer ce diagnostic pour nettoyer un doublon ou une erreur. Réservé aux owners du projet et à l'administrateur.",
+  "delete_btn": "Supprimer ce diagnostic ({type})",
+  "modal_title": "Supprimer le diagnostic {type}",
+  "lost_intro": "Seront définitivement supprimés :",
+  "lost_answers": "les réponses de l'organisation à ce diagnostic ;",
+  "lost_coach": "les notes et actions du coach, et les séances d'accompagnement ;",
+  "lost_plan": "le plan d'accompagnement de ce diagnostic ;",
+  "lost_needs": "les besoins liés à ces réponses ;",
+  "lost_link": "le lien personnel de l'organisation pour ce diagnostic : il cessera de fonctionner.",
+  "kept_others": "Les autres diagnostics de l'organisation ne sont pas touchés.",
+  "baseline_warning": "Attention : c'est la baseline, et l'organisation a déjà une midline ou une endline. La comparaison avec la baseline ne sera plus possible.",
+  "airtable": "Les lignes déjà envoyées vers Airtable ne sont pas supprimées : à retirer à la main si besoin.",
+  "irreversible": "Cette action est irréversible.",
+  "backup": "Télécharger une sauvegarde (CSV)",
+  "also_subject": "C'est le seul diagnostic : supprimer aussi l'organisation.",
+  "type_name": "Pour confirmer, tapez le nom de l'organisation : {name}",
+  "cancel": "Annuler",
+  "confirm": "Supprimer le diagnostic",
+  "confirm_both": "Supprimer le diagnostic et l'organisation",
+  "done": "Diagnostic supprimé."
  }
 }

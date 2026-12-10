@@ -38,7 +38,7 @@ export default function ProjectOverview({ project, staff, cohort, members, needs
   const [origin, setOrigin] = useState('');
   const [copied, setCopied] = useState(false);
   useEffect(() => setOrigin(window.location.origin), []);
-  const rows = cohort.rows;
+  const rows = cohort.rows.filter(r => !r.empty);   // dossiers vides exclus des chiffres
   const n = rows.length;
   const submitted = rows.filter(r => r.current && r.current.status !== 'in_progress').length;
   const avg = n ? Math.round(rows.reduce((a, r) => a + r.completion, 0) / n) : 0;

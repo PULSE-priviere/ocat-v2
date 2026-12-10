@@ -17,6 +17,7 @@ import Recap from '../../../components/staff/Recap';
 import SessionTab from '../../../components/staff/SessionTab';
 import PlanEditor from '../../../components/staff/PlanEditor';
 import SettingsTab from '../../../components/staff/SettingsTab';
+import DangerZone from '../../../components/staff/DangerZone';
 import { useI18n } from '../../../lib/i18n';
 import { useStaff } from '../../../lib/useStaff';
 import { sb, staffApi, fetchIn } from '../../../lib/supabase';
@@ -175,6 +176,13 @@ export default function SubjectPage() {
               if (error) throw error;
               setSubject(s => ({ ...s, ...patch }));
             }} />
+          {staff.isOwner(subject.project.id) ? (
+            <DangerZone subject={subject} assessment={current} assessments={assessments} bank={bank} answers={answers}
+              onDeleted={r => {
+                if (r?.subject_deleted) return router.push(`/staff?p=${subject.project.id}&tab=cohort`);
+                setCurrent(null); setLink(''); reload();
+              }} />
+          ) : null}
         </>
       ) : view === 'recap' ? (
         <Recap bank={bank} progress={progress} answers={answers} series={series} assessment={current} saveAnswer={saveAnswer}

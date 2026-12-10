@@ -151,9 +151,12 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   const [bulkCoach, setBulkCoach] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
   const [editing, setEditing] = useState(null);            // { kind: 'coach' | 'fac', row }
+  const [showEmpty, setShowEmpty] = useState(false);       // dossiers vides (0 réponse) : masqués et hors compteurs par défaut
+  const emptyCount = cohort.rows.filter(r => r.empty).length;
 
   // Le filtre par coach n'existe que pour les owners et l'administrateur
   const base = cohort.rows
+    .filter(r => showEmpty || !r.empty)
     .filter(r => !owner || !coachFilter || (coachFilter === 'none' ? !r.subject.coach_id : r.subject.coach_id === coachFilter))
     .filter(r => !facFilter || (facFilter === 'none' ? !r.subject.facilitator : r.subject.facilitator === facFilter))
     .filter(r => matches(query, [r.subject.name, r.subject.email, contactName(r.subject), countryName(r.subject.country, lang), r.subject.facilitator]));
@@ -194,7 +197,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   const unassigned = cohort.rows.filter(r => !r.subject.coach_id).length;
   const staleLinks = cohort.rows.filter(r => !r.subject.coach_id && r.subject.entry_coach_id).length;
 
-  const all = cohort.rows;
+  const all = cohort.rows.filter(r => !r.empty);
   const submitted = all.filter(r => r.current && r.current.status !== 'in_progress').length;
   const avg = all.length ? Math.round(all.reduce((a, r) => a + r.completion, 0) / all.length) : 0;
   const href = r => `/staff/subject/${r.subject.id}?tab=${STAGE_TAB[r.stage]}`;
@@ -265,6 +268,9 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
           ) : null}
         </div>
       ) : null}
+      {emptyCount > 0 ? (
+        <p className="sx-help">{t('cohort.empty_hidden', { n: emptyCount })} <button type="button" className="sx-link accent" onClick={() => setShowEmpty(v => !v)}>{t(showEmpty ? 'cohort.hide_empty' : 'cohort.show_empty')}</button></p>
+      ) : null}
       {owner && unassigned > 0 && coachFilter !== 'none' ? (
         <p className="callout">{t(staleLinks ? 'cohort.unassigned_stale' : 'cohort.unassigned', { n: unassigned, s: staleLinks })} <button type="button" className="sx-link accent" onClick={() => setCoachFilter('none')}>{t('cohort.show_unassigned')}</button></p>
       ) : null}
@@ -292,6 +298,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
                   <div className="sx-cell-main">
                     {readOnly ? <b>{safeStr(r.subject.name)}</b> : <Link data-tour="cohort-org" href={href(r)}>{safeStr(r.subject.name)}</Link>}
                     <small>{[contactName(r.subject), safeStr(r.subject.email), countryName(r.subject.country, lang)].filter(Boolean).join(' · ')}</small>
+                    {r.empty ? <small className="sx-warnline" title={t('cohort.empty_badge_hint')}>{t('cohort.empty_badge')}</small> : null}
                   </div>
                   {readOnly ? <div className="sx-cell-main">{coach || <span className="sx-faint">{t('cohort.no_coach')}</span>}</div> : owner ? (
                     <div className="sx-cell-main"><button type="button" className={`sx-cellbtn ${coach ? '' : 'sx-ghost'}`} title={t('ux.assign_coach')} onClick={() => setEditing({ kind: 'coach', row: r })}>{coach || t('cohort.no_coach')}</button>
