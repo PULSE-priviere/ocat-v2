@@ -58,7 +58,7 @@ Voir `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` reste côté serveur : ne jamai
 - Droits : `supabase/tests/rls_test.sql` (14 vérifications).
 - Parcours OSC par l'API : `node scripts/smoke_osc.js https://votre-app <slug>` sur une installation de test avec Turnstile désactivé (14 vérifications).
 - Scénario manuel complet : `docs/SCENARIO_TEST.md`.
-- Données fictives : `node scripts/demo.js owner@… coach@…`.
+- Données fictives : `node scripts/demo.js [--reset] [email@…]` crée le projet « Démo » (toute l'équipe en owner).
 
 ## Banque de questions depuis Fillout
 
@@ -243,7 +243,7 @@ Si le code part avant la migration, l'onglet Analytics affiche « migration 0017
 - Périmètre par défaut : évaluations soumises, et verrouillées **après** soumission. Une évaluation verrouillée sans avoir été soumise n'entre qu'avec « inclure les évaluations en cours ».
 - **Mode de passation** (auto-évaluation ou guidée) : choisi par le coach dans l'onglet Session de la fiche. **Structure d'accompagnement** : saisie par un owner dans Paramètres de la fiche, avec suggestions (garde en base : un coach ne peut pas la modifier). Les deux sont journalisés.
 - Données : une seule fonction SQL, `analytics_rows`, réservée aux owners (`forbidden` sinon) ; un seul appel pour tout l'onglet.
-- Tests : `npm run test:analytics` (calculs, sans base) ; `rls_test.sql` (droits). Données de démonstration : `node scripts/demo.js owner@… coach@…` crée 14 organisations, dont 5 avec un suivi.
+- Tests : `npm run test:analytics` (calculs, sans base) ; `rls_test.sql` (droits). Données de démonstration : `node scripts/demo.js [--reset]` crée le projet « Démo » : 20 organisations fictives, baseline soumise, 8 avec une midline. Le tuto (components/DemoTour.js) s'y déroule et démarre seul à la première connexion de chaque utilisateur.
 
 ## Mise à jour 3.13 (facilitateur, en-têtes de tableau fixes)
 
