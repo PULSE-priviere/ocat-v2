@@ -47,7 +47,8 @@
   "contact_title": "Person filling in the assessment",
   "coach_fixed": "Your coach: {name}",
   "org_legend": "Your organisation",
-  "country_fixed": "Country: {name}"
+  "country_fixed": "Country: {name}",
+  "coach_stale": "This coach link is no longer active: the project team will assign a coach to your organisation."
  },
  "link": {
   "label": "Your personal link",
@@ -270,7 +271,19 @@
   "col_stage": "Stage",
   "only_yours": "You only see the organisations assigned to you.",
   "none_in_filter": "No organisation at this stage.",
-  "read_only": "Read-only (monitoring & evaluation): organizations’ emails and contacts are not shown."
+  "read_only": "Read-only (monitoring & evaluation): organizations’ emails and contacts are not shown.",
+  "bulk_open": "Change coach",
+  "bulk_hint": "Tick the organisations (filter by coach to hand over a whole portfolio, e.g. after a resignation), choose the new coach, then apply.",
+  "bulk_all": "Tick all ({n})",
+  "bulk_to": "New coach",
+  "bulk_apply": "Assign ({n})",
+  "bulk_col": "Selection",
+  "bulk_confirm": "Assign {n} organisation(s) to: {coach}?",
+  "stale_link": "Former coach link",
+  "stale_link_hint": "Came in through the personal link of someone who was no longer a coach on this project: to assign.",
+  "unassigned": "{n} organisation(s) without coach.",
+  "unassigned_stale": "{n} organisation(s) without coach, including {s} through a former coach link.",
+  "show_unassigned": "Show organisations to assign"
  },
  "needs": {
   "title": "Aggregated needs",
@@ -827,7 +840,8 @@
   "project_link": "Project link",
   "my_link": "My coach link",
   "my_hint": "Organisations that come in through this link are automatically attached to you.",
-  "disabled": "This project's public link is disabled. Ask the project owner to turn it back on."
+  "disabled": "This project's public link is disabled. Ask the project owner to turn it back on.",
+  "desc_owner": "Generic link: owners only. The organisation picks its coach if the project offers it, otherwise it arrives “without coach” and you assign it. Coaches share their own link."
  },
  "stage": {
   "title": "Support stages",

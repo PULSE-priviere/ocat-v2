@@ -47,7 +47,8 @@
   "contact_title": "Personne qui remplit le diagnostic",
   "coach_fixed": "Votre accompagnateur : {name}",
   "org_legend": "Votre organisation",
-  "country_fixed": "Pays : {name}"
+  "country_fixed": "Pays : {name}",
+  "coach_stale": "Ce lien d'accompagnateur n'est plus actif : votre organisation sera affectée à un accompagnateur par l'équipe du projet."
  },
  "link": {
   "label": "Votre lien personnel",
@@ -270,7 +271,19 @@
   "col_stage": "Étape",
   "only_yours": "Vous ne voyez que les organisations qui vous sont affectées.",
   "none_in_filter": "Aucune organisation à cette étape.",
-  "read_only": "Lecture seule (suivi-évaluation) : les e-mails et contacts des organisations ne sont pas affichés."
+  "read_only": "Lecture seule (suivi-évaluation) : les e-mails et contacts des organisations ne sont pas affichés.",
+  "bulk_open": "Changer de coach",
+  "bulk_hint": "Cochez les organisations (filtrez par coach pour reprendre tout un portefeuille, par exemple après une démission), choisissez le nouveau coach, puis appliquez.",
+  "bulk_all": "Tout cocher ({n})",
+  "bulk_to": "Nouveau coach",
+  "bulk_apply": "Affecter ({n})",
+  "bulk_col": "Sélection",
+  "bulk_confirm": "Affecter {n} organisation(s) à : {coach} ?",
+  "stale_link": "Lien d'un ex-coach",
+  "stale_link_hint": "Entrée par le lien personnel d'une personne qui n'était plus coach du projet : à affecter.",
+  "unassigned": "{n} organisation(s) sans coach.",
+  "unassigned_stale": "{n} organisation(s) sans coach, dont {s} entrée(s) par le lien d'un ex-coach.",
+  "show_unassigned": "Voir les organisations à affecter"
  },
  "needs": {
   "title": "Besoins agrégés",
@@ -827,7 +840,8 @@
   "project_link": "Lien du projet",
   "my_link": "Mon lien de coach",
   "my_hint": "Les organisations qui entrent par ce lien vous sont automatiquement rattachées.",
-  "disabled": "Le lien public de ce projet est désactivé. Demandez à l'owner du projet de le réactiver."
+  "disabled": "Le lien public de ce projet est désactivé. Demandez à l'owner du projet de le réactiver.",
+  "desc_owner": "Lien générique : réservé aux owners. L'organisation choisit son accompagnateur si le projet le propose, sinon elle arrive « sans coach » et vous l'affectez. Les coachs partagent leur propre lien."
  },
  "stage": {
   "title": "Étapes de l'accompagnement",

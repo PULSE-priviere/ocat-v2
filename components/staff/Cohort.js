@@ -39,7 +39,7 @@ function CopyField({ url }) {
   );
 }
 
-// Popover « Partager le lien » : lien du projet, et lien personnel pour un coach
+// Popover « Partager le lien » : lien générique pour les owners et l'administrateur, lien personnel pour un coach (les deux si owner et coach)
 function SharePopover({ project, staff, owner }) {
   const { t } = useI18n();
   const [origin, setOrigin] = useState('');
@@ -56,9 +56,11 @@ function SharePopover({ project, staff, owner }) {
         </div>
       ) : (
         <div className="sx-stack">
-          <p className="sx-help">{t('share.desc')}</p>
-          <label className="sx-flabel">{t('share.project_link')}</label>
-          <CopyField url={base} />
+          {owner ? <>
+            <p className="sx-help">{t('share.desc_owner')}</p>
+            <label className="sx-flabel">{t('share.project_link')}</label>
+            <CopyField url={base} />
+          </> : null}
           {isCoach ? <>
             <label className="sx-flabel">{t('share.my_link')}</label>
             <CopyField url={`${base}?coach=${staff.profile.id}`} />
@@ -145,6 +147,9 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   const [busy, setBusy] = useState(false);
   const [midline, setMidline] = useState(false);          // panneau d'envoi du midline (owner)
   const [picked, setPicked] = useState(() => new Set());
+  const [bulk, setBulk] = useState(false);                 // changement de coach en masse (owner) : démission, rééquilibrage
+  const [bulkCoach, setBulkCoach] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [editing, setEditing] = useState(null);            // { kind: 'coach' | 'fac', row }
 
   // Le filtre par coach n'existe que pour les owners et l'administrateur
@@ -157,6 +162,22 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   const assign = async (subjectId, coachId) => {
     const { error: e } = await sb().from('subjects').update({ coach_id: coachId || null }).eq('id', subjectId);
     if (e) setError('forbidden'); else reload();
+  };
+  // Seul un owner change le coach : la garde subjects_guard en base vérifie chaque ligne
+  const assignMany = async () => {
+    const ids = [...picked];
+    if (!ids.length) return;
+    const to = coachName(bulkCoach) || t('cohort.no_coach');
+    if (!window.confirm(t('cohort.bulk_confirm', { n: ids.length, coach: to }))) return;
+    setBulkBusy(true); setError('');
+    const { error: e } = await sb().from('subjects').update({ coach_id: bulkCoach || null }).in('id', ids);
+    setBulkBusy(false);
+    if (e) return setError('forbidden');
+    setPicked(new Set()); setBulk(false); reload();
+  };
+  const toggleMode = mode => {
+    setPicked(new Set());
+    if (mode === 'bulk') { setBulk(!bulk); setMidline(false); } else { setMidline(!midline); setBulk(false); }
   };
   const setFacilitator = async (subjectId, facilitator) => {
     const { error: e } = await sb().from('subjects').update({ facilitator }).eq('id', subjectId);
@@ -171,13 +192,15 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   // Facilitateur (texte libre : un coach, une structure, une autre organisation) : distinct du coach, qui porte les droits d'accès
   const facilitators = [...new Set(cohort.rows.map(r => r.subject.facilitator).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const unassigned = cohort.rows.filter(r => !r.subject.coach_id).length;
+  const staleLinks = cohort.rows.filter(r => !r.subject.coach_id && r.subject.entry_coach_id).length;
 
   const all = cohort.rows;
   const submitted = all.filter(r => r.current && r.current.status !== 'in_progress').length;
   const avg = all.length ? Math.round(all.reduce((a, r) => a + r.completion, 0) / all.length) : 0;
   const href = r => `/staff/subject/${r.subject.id}?tab=${STAGE_TAB[r.stage]}`;
   const seeCoach = owner || readOnly;
-  const cols = [midline && owner ? '28px' : null, 'minmax(0, 3fr)', seeCoach ? 'minmax(0, 1.2fr)' : null, 'minmax(0, 1.2fr)', '140px', '190px', '70px', readOnly ? null : '40px'].filter(Boolean).join(' ');
+  const selecting = owner && (midline || bulk);
+  const cols = [selecting ? '28px' : null, 'minmax(0, 3fr)', seeCoach ? 'minmax(0, 1.2fr)' : null, 'minmax(0, 1.2fr)', '140px', '190px', '70px', readOnly ? null : '40px'].filter(Boolean).join(' ');
   const coachName = id => { const c = coaches.find(x => x.id === id); return c ? fullName(c) : null; };
   const openRow = (e, r) => {
     if (readOnly || e.target.closest('a, button, input, label, .sx-pop')) return;
@@ -189,12 +212,31 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
       <PageHeader title={t('staff.tab_cohort')}
         sub={t('ux.cohort_sub', { n: all.length, s: submitted, c: avg })}
         actions={<>
-          {readOnly ? null : <SharePopover project={project} staff={staff} owner={owner} />}
-          {owner ? <button type="button" className="btn" aria-pressed={midline} onClick={() => setMidline(!midline)}>{t('midline.open')}</button> : null}
+          {readOnly || !(owner || (staff.roles?.[project.id] || []).includes('coach')) ? null : <SharePopover project={project} staff={staff} owner={owner} />}
+          {owner ? <button type="button" className="btn" aria-pressed={bulk} onClick={() => toggleMode('bulk')}>{t('cohort.bulk_open')}</button> : null}
+          {owner ? <button type="button" className="btn" aria-pressed={midline} onClick={() => toggleMode('midline')}>{t('midline.open')}</button> : null}
           {owner ? <button type="button" className="btn primary" onClick={() => { setCreated(''); setAdding(true); }}>+ {t('cohort.add_osc')}</button> : null}
         </>} />
 
       {error ? <p className="error">{t(`errors.${error}`)}</p> : null}
+      {owner && bulk ? (
+        <section className="card sx-stack">
+          <p className="sx-help">{t('cohort.bulk_hint')}</p>
+          <div className="form row">
+            <button type="button" className="btn" onClick={() => setPicked(new Set(rows.map(r => r.subject.id)))}>{t('cohort.bulk_all', { n: rows.length })}</button>
+            {picked.size ? <button type="button" className="sx-link" onClick={() => setPicked(new Set())}>{t('ux.clear')}</button> : null}
+            <span className="grow" />
+            <label>{t('cohort.bulk_to')}
+              <select value={bulkCoach} onChange={e => setBulkCoach(e.target.value)}>
+                <option value="">{t('cohort.no_coach')}</option>
+                {coaches.map(c => <option key={c.id} value={c.id}>{fullName(c)}</option>)}
+              </select>
+            </label>
+            <button type="button" className="btn primary" aria-busy={bulkBusy} disabled={bulkBusy || !picked.size} onClick={assignMany}>{t('cohort.bulk_apply', { n: picked.size })}</button>
+            <button type="button" className="btn" onClick={() => toggleMode('bulk')}>{t('ux.cancel')}</button>
+          </div>
+        </section>
+      ) : null}
       {owner && midline ? <MidlineSend project={project} rows={cohort.rows} picked={picked} setPicked={setPicked} onClose={() => setMidline(false)} reload={reload} /> : null}
 
       {all.length > 0 ? (
@@ -223,13 +265,16 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
           ) : null}
         </div>
       ) : null}
+      {owner && unassigned > 0 && coachFilter !== 'none' ? (
+        <p className="callout">{t(staleLinks ? 'cohort.unassigned_stale' : 'cohort.unassigned', { n: unassigned, s: staleLinks })} <button type="button" className="sx-link accent" onClick={() => setCoachFilter('none')}>{t('cohort.show_unassigned')}</button></p>
+      ) : null}
       {!owner && all.length > 0 ? <p className="sx-help" style={{ marginTop: -12 }}>{t(readOnly ? 'cohort.read_only' : 'cohort.only_yours')}</p> : null}
 
       {rows.length === 0 ? <p className="empty-inline">{t(query.trim() ? 'search.no_result' : all.length === 0 ? (owner || readOnly ? 'cohort.empty' : 'cohort.empty_coach') : 'cohort.none_in_filter')}</p> : (
         <div className="sx-table">
           <div className="sx-table-in">
             <div className="sx-tr sx-th" style={{ gridTemplateColumns: cols }}>
-              {owner && midline ? <div title={t('midline.col')}>✓</div> : null}
+              {selecting ? <div title={t(bulk ? 'cohort.bulk_col' : 'midline.col')}>✓</div> : null}
               <div>{t('cohort.osc')}</div>{seeCoach ? <div title={t('cohort.coach_hint')}>{t('ux.coach')}</div> : null}<div title={t('cohort.facilitator_hint')}>{t('cohort.facilitator')}</div>
               <div>{t('coach.col_questionnaire')}</div><div>{t('cohort.col_stage')}</div><div style={{ textAlign: 'right' }}>{t('ux.score')}</div>{readOnly ? null : <div />}
             </div>
@@ -237,11 +282,11 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
               const coach = coachName(r.subject.coach_id) || (r.subject.coach_id ? '…' : null);
               return (
                 <div key={r.subject.id} className={`sx-tr ${readOnly ? '' : 'click'}`} style={{ gridTemplateColumns: cols }} onClick={e => openRow(e, r)}>
-                  {owner && midline ? (() => {
-                    const st = midlineStatus(r);
+                  {selecting ? (() => {
+                    const st = bulk ? 'ok' : midlineStatus(r);
                     if (st !== 'ok') return <div title={t(`midline.${st}`)} className="sx-faint">–</div>;
                     const on = picked.has(r.subject.id);
-                    return <div><input type="checkbox" aria-label={`${t('midline.col')} · ${safeStr(r.subject.name)}`} checked={on}
+                    return <div><input type="checkbox" aria-label={`${t(bulk ? 'cohort.bulk_col' : 'midline.col')} · ${safeStr(r.subject.name)}`} checked={on}
                       onChange={() => setPicked(p => { const n = new Set(p); on ? n.delete(r.subject.id) : n.add(r.subject.id); return n; })} /></div>;
                   })() : null}
                   <div className="sx-cell-main">
@@ -249,7 +294,8 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
                     <small>{[contactName(r.subject), safeStr(r.subject.email), countryName(r.subject.country, lang)].filter(Boolean).join(' · ')}</small>
                   </div>
                   {readOnly ? <div className="sx-cell-main">{coach || <span className="sx-faint">{t('cohort.no_coach')}</span>}</div> : owner ? (
-                    <div className="sx-cell-main"><button type="button" className={`sx-cellbtn ${coach ? '' : 'sx-ghost'}`} title={t('ux.assign_coach')} onClick={() => setEditing({ kind: 'coach', row: r })}>{coach || t('cohort.no_coach')}</button></div>
+                    <div className="sx-cell-main"><button type="button" className={`sx-cellbtn ${coach ? '' : 'sx-ghost'}`} title={t('ux.assign_coach')} onClick={() => setEditing({ kind: 'coach', row: r })}>{coach || t('cohort.no_coach')}</button>
+                      {!r.subject.coach_id && r.subject.entry_coach_id ? <small className="sx-warnline" title={t('cohort.stale_link_hint')}>{t('cohort.stale_link')}</small> : null}</div>
                   ) : null}
                   {readOnly ? <div className="sx-cell-main">{safeStr(r.subject.facilitator) || <span className="sx-faint">—</span>}</div> : <div className="sx-cell-main"><button type="button" className={`sx-cellbtn ${r.subject.facilitator ? '' : 'sx-faint'}`} title={t('ux.set_facilitator')} onClick={() => setEditing({ kind: 'fac', row: r })}>{safeStr(r.subject.facilitator) || '—'}</button></div>}
                   <div className="sx-prog"><span className="track"><i style={{ width: `${r.completion}%` }} /></span><span>{r.completion}&nbsp;%</span></div>
