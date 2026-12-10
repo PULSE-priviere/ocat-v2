@@ -227,9 +227,12 @@ do $$ begin
 exception when others then insert into results values ('coach1 ne peut pas écrire une séance sur une autre OSC', true); end $$;
 
 -- Un besoin ne peut être suivi que dans un diagnostic de son projet
+-- Données de départ insérées hors RLS (coach1 n'est pas membre de P2) ; l'utilisateur courant reste coach1
+reset role;
 insert into needs(id, project_id, label) values
  ('70000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001','Besoin P1'),
  ('70000000-0000-0000-0000-000000000002','40000000-0000-0000-0000-000000000002','Besoin P2');
+set local role authenticated;
 do $$ begin
   insert into need_status(assessment_id, need_id, status) values ('60000000-0000-0000-0000-000000000001','70000000-0000-0000-0000-000000000001','discussed');
   insert into results values ('coach1 pose un statut sur un besoin du bon projet', true);
