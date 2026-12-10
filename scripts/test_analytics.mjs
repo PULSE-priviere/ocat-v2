@@ -138,6 +138,10 @@ ok('table Organisations : une ligne par organisation retenue', () => assert.equa
   ok('effectif et appuis par case (1-5, S1 : 1 organisation avec score sur 2 (o2 tout N/A), 1 appui)', () => {
     const c = vi.segments.rows.find(r => r.key === '1-5').cells.s1; assert.equal(c.total, 2); assert.equal(c.n, 1); assert.equal(c.support, 1);
   });
+  ok('segments par taille dans l’ordre des choix, non renseigné en dernier', () => {
+    const fake = ['50+', '', '21-50', '6-20', '1-5'].map(org_size => ({ ...vi.records[0], profile: { ...vi.records[0].profile, org_size } }));
+    assert.deepEqual(A.segments(fake, model, 'org_size').rows.map(r => r.key), ['1-5', '6-20', '21-50', '50+', A.NONE]);
+  });
   ok('aucune case pour une section libre', () => [...vi.segments.rows, vi.segments.total].forEach(r => assert.equal(r.cells.s4, undefined)));
 }
 console.log(`\n${n} vérifications réussies`);

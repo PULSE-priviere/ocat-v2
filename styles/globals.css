@@ -884,19 +884,20 @@ input.sess-field { padding: 0.35rem 0; }
 .aheat th[scope="row"] { font-weight: 500; color: var(--t1); font-size: 0.84rem; text-transform: none; letter-spacing: 0; white-space: nowrap; }
 .aheat th[scope="row"] .pill { margin-left: 0.4rem; }
 .aheat td.hcell { text-align: center; font-variant-numeric: tabular-nums; font-size: 0.82rem; border: 2px solid #fff; border-radius: 6px; min-width: 3.6rem; }
-.aheat tr.small td, .aheat tr.small th { opacity: 0.55; }
+.aheat tr.small th { opacity: 0.55; }
+.aheat tr.small td { opacity: 0.55; } /* sur les cases, pas sur la ligne : l'infobulle n'est pas prise sous les lignes suivantes */
 .aheat tr.total th, .aheat tr.total td { font-weight: 700; border-top: 2px solid var(--b2); }
-.aheat tbody tr:hover td { filter: brightness(0.97); }
+.aheat tbody tr:hover td:not(.hcell) { filter: brightness(0.97); }
 .aheat td.hcell { position: relative; cursor: default; }
+.aheat td.hcell:hover, .aheat td.hcell:focus { z-index: 30; opacity: 1; box-shadow: inset 0 0 0 2px var(--b2); }
 .aheat td.hcell:focus-visible { outline: 2px solid var(--t1); outline-offset: -2px; }
 .aheat td.hcell.empty { color: var(--t3, #8a94a0); }
 .aheat .hmark { margin-right: 0.25rem; font-size: 0.7rem; opacity: 0.75; }
 .aheat .htip { display: none; position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); min-width: 12rem; max-width: 18rem;
-  flex-direction: column; gap: 0.15rem; padding: 0.45rem 0.6rem; background: var(--bg, #fff); color: var(--t1); border: 1px solid var(--b2); border-radius: 6px;
+  flex-direction: column; gap: 0.15rem; padding: 0.45rem 0.6rem; background: var(--card); color: var(--t1); border: 1px solid var(--b2); border-radius: 6px;
   box-shadow: 0 4px 14px rgba(0,0,0,0.12); font-size: 0.78rem; font-weight: 400; text-align: left; white-space: normal; pointer-events: none; }
 .aheat td.hcell:hover .htip, .aheat td.hcell:focus .htip { display: flex; }
 .aheat tbody tr:first-child .htip { bottom: auto; top: calc(100% + 4px); }
-.aheat tr.small td.hcell:hover, .aheat tr.small td.hcell:focus { opacity: 1; }
 .aheat-legend { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 0.5rem; }
 .aheat-legend .hswatch { display: inline-block; min-width: 1.3rem; margin-right: 0.3rem; text-align: center; border-radius: 4px; font-size: 0.7rem; }
 .aguided { margin-top: 0.8rem; }
