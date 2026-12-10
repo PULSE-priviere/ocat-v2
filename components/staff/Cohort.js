@@ -15,6 +15,7 @@ import SearchBox from '../SearchBox';
 import Icon from '../Icon';
 import PageHeader from './PageHeader';
 import { Popover, MoreMenu, Modal } from './Popover';
+import { FacilitatorSelect, useFacilitators } from './Facilitators';
 import { matches } from '../../lib/search';
 import { countryName } from '../../lib/countries';
 import MidlineSend, { midlineStatus } from './MidlineSend';
@@ -110,23 +111,21 @@ function CoachModal({ row, coaches, onSave, onClose }) {
   );
 }
 
-function FacilitatorModal({ row, known, onSave, onClose }) {
+function FacilitatorModal({ row, list, onSave, onClose }) {
   const { t } = useI18n();
-  const [v, setV] = useState(row.subject.facilitator || '');
+  const [v, setV] = useState(row.subject.facilitator_id || null);
   const [busy, setBusy] = useState(false);
-  const clean = v.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const legacy = !row.subject.facilitator_id ? row.subject.facilitator : null;
   return (
     <Modal title={`${t('ux.set_facilitator')} · ${safeStr(row.subject.name)}`} onClose={onClose}>
-      <form className="form" onSubmit={async e => { e.preventDefault(); setBusy(true); await onSave(row.subject.id, clean || null); setBusy(false); onClose(); }}>
+      <form className="form" onSubmit={async e => { e.preventDefault(); setBusy(true); await onSave(row.subject.id, v); setBusy(false); onClose(); }}>
         <p className="sx-help">{t('cohort.facilitator_hint')}</p>
         <label>{t('cohort.facilitator')}
-          <input list="cohort-facilitators" value={v} maxLength={120} placeholder="—" onChange={e => setV(e.target.value)} autoComplete="off" />
+          <FacilitatorSelect list={list} value={v} legacy={legacy} onChange={setV} />
         </label>
-        <datalist id="cohort-facilitators">{known.map(f => <option key={f} value={f} />)}</datalist>
         <div className="sx-modal-foot">
-          {row.subject.facilitator ? <button type="button" className="sx-link danger" onClick={() => setV('')}>{t('ux.clear')}</button> : null}
           <span className="grow" />
-          <button type="button" className="btn" onClick={onClose}>{t('ux.cancel')}</button><button className="btn primary" aria-busy={busy} disabled={busy}>{t('common.save')}</button>
+          <button type="button" className="btn" onClick={onClose}>{t('ux.cancel')}</button><button className="btn primary" aria-busy={busy} disabled={busy || (v === (row.subject.facilitator_id || null) && !legacy)}>{t('common.save')}</button>
         </div>
       </form>
     </Modal>
@@ -182,8 +181,10 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
     setPicked(new Set());
     if (mode === 'bulk') { setBulk(!bulk); setMidline(false); } else { setMidline(!midline); setBulk(false); }
   };
-  const setFacilitator = async (subjectId, facilitator) => {
-    const { error: e } = await sb().from('subjects').update({ facilitator }).eq('id', subjectId);
+  // Choix dans la liste du projet ; « aucun » efface aussi une valeur historique. La base recopie le nom.
+  const setFacilitator = async (subjectId, facilitatorId) => {
+    const patch = facilitatorId ? { facilitator_id: facilitatorId } : { facilitator_id: null, facilitator: null };
+    const { error: e } = await sb().from('subjects').update(patch).eq('id', subjectId);
     if (e) setError('forbidden'); else reload();
   };
   const create = async e => {
@@ -192,7 +193,8 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
     catch (err) { setError(err.message); }
     setBusy(false);
   };
-  // Facilitateur (texte libre : un coach, une structure, une autre organisation) : distinct du coach, qui porte les droits d'accès
+  // Facilitateur (liste du projet : un coach, une structure, une autre organisation) : distinct du coach, qui porte les droits d'accès
+  const facList = useFacilitators(readOnly ? null : project.id).list;
   const facilitators = [...new Set(cohort.rows.map(r => r.subject.facilitator).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const unassigned = cohort.rows.filter(r => !r.subject.coach_id).length;
   const staleLinks = cohort.rows.filter(r => !r.subject.coach_id && r.subject.entry_coach_id).length;
@@ -325,7 +327,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
       {rows.some(r => r.globalProvisional) ? <p className="sx-help">{t('sheet.provisional_note')}</p> : null}
 
       {editing?.kind === 'coach' ? <CoachModal row={editing.row} coaches={coaches} onSave={assign} onClose={() => setEditing(null)} /> : null}
-      {editing?.kind === 'fac' ? <FacilitatorModal row={editing.row} known={facilitators} onSave={setFacilitator} onClose={() => setEditing(null)} /> : null}
+      {editing?.kind === 'fac' ? <FacilitatorModal row={editing.row} list={facList} onSave={setFacilitator} onClose={() => setEditing(null)} /> : null}
       {adding ? (
         <Modal title={t('cohort.add_osc')} onClose={() => setAdding(false)}>
           {created ? (

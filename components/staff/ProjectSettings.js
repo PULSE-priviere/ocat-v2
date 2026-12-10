@@ -7,6 +7,7 @@ import { sb } from '../../lib/supabase';
 import { safeStr } from '../../lib/safe';
 import Check from '../Check';
 import ScoresExport from './ScoresExport';
+import { FacilitatorsEditor } from './Facilitators';
 import PageHeader from './PageHeader';
 import { Dot, Modal } from './Popover';
 import { JournalLatest } from './JournalAll';
@@ -211,6 +212,8 @@ export default function ProjectSettings({ project, staff, cohort, needs, reload,
               </form>
             </div>
           </section>
+
+          <FacilitatorsEditor project={project} />
 
           <div id="suivi"><ScoresExport project={project} quiet /></div>
 

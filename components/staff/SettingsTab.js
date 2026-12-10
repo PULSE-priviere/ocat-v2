@@ -1,6 +1,6 @@
 // Paramètres de l'OSC : lien personnel, clôture, partage, nouvelle évaluation
 import { useEffect, useState } from 'react';
-import { sb } from '../../lib/supabase';
+import { FacilitatorSelect, useFacilitators } from './Facilitators';
 import LinkBox from '../LinkBox';
 import { useI18n } from '../../lib/i18n';
 import { EVAL_ORDER } from '../../lib/scoring';
@@ -47,32 +47,27 @@ export default function SettingsTab({ assessment, link, onAction, onUpdate, onCr
   );
 }
 
-// Facilitateur (nom d'un coach OU d'une structure d'accompagnement) : texte libre, sans aucun droit associé.
+// Facilitateur (un coach, une structure d'accompagnement…) : choisi dans la liste du projet, sans aucun droit associé.
 // Modifiable par ceux qui modifient déjà la fiche (coach de l'organisation, owner, administrateur : règles d'accès existantes).
-// Suggestions : valeurs déjà saisies dans CE projet. Utilisé par le filtre « Facilitateur » d'Analytics.
+// Utilisé par les filtres « Facilitateur » de Cohorte et d'Analytics, et par les exports.
 function Facilitator({ subject, onSave }) {
   const { t } = useI18n();
-  const [value, setValue] = useState(subject.facilitator || '');
-  const [known, setKnown] = useState([]);
+  const { list } = useFacilitators(subject.project_id);
+  const [value, setValue] = useState(subject.facilitator_id || null);
   const [state, setState] = useState('');
-  useEffect(() => { setValue(subject.facilitator || ''); }, [subject.id, subject.facilitator]);
-  useEffect(() => {
-    sb().from('subjects').select('facilitator').eq('project_id', subject.project_id).not('facilitator', 'is', null)
-      .then(({ data }) => setKnown([...new Set((data || []).map(x => String(x.facilitator).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))));
-  }, [subject.project_id]);
-  const clean = value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  useEffect(() => { setValue(subject.facilitator_id || null); }, [subject.id, subject.facilitator_id]);
+  const legacy = !subject.facilitator_id ? subject.facilitator : null;
   const save = async e => {
     e.preventDefault(); setState('busy');
-    try { await onSave({ facilitator: clean || null }); setState('saved'); } catch { setState('error'); }
+    try { await onSave(value ? { facilitator_id: value } : { facilitator_id: null, facilitator: null }); setState('saved'); } catch { setState('error'); }
   };
   return (
     <section className="card">
       <h2>{t('settings.facilitator_title')}</h2>
       <p className="muted small">{t('settings.facilitator_desc')}</p>
       <form className="toolbar" onSubmit={save}>
-        <input list="facilitator-list" value={value} maxLength={120} onChange={e => { setValue(e.target.value); setState(''); }} placeholder={t('settings.facilitator_placeholder')} aria-label={t('settings.facilitator_title')} autoComplete="off" />
-        <datalist id="facilitator-list">{known.map(k => <option key={k} value={k} />)}</datalist>
-        <button className="btn" disabled={state === 'busy' || clean === (subject.facilitator || '')} aria-busy={state === 'busy'}>{t('common.save')}</button>
+        <FacilitatorSelect list={list} value={value} legacy={legacy} label={t('settings.facilitator_title')} onChange={v => { setValue(v); setState(''); }} />
+        <button className="btn" disabled={state === 'busy' || (value === (subject.facilitator_id || null) && !legacy)} aria-busy={state === 'busy'}>{t('common.save')}</button>
         {state === 'saved' ? <span className="ok small">{t('settings.facilitator_saved')}</span> : null}
         {state === 'error' ? <span className="error small">{t('errors.server_error')}</span> : null}
       </form>

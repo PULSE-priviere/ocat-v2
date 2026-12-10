@@ -25,7 +25,6 @@
   "staff": "Espace équipe"
  },
  "entry": {
-  "facilitator": "Facilitateur",
   "optional": "(facultatif)",
   "title": "Commencer votre diagnostic",
   "default_welcome": "Projet {project}. Indiquez le nom de votre organisation et une adresse e-mail : nous créons votre dossier et vous envoyons votre lien personnel.",
@@ -252,7 +251,7 @@
  },
  "cohort": {
   "coach_hint": "Compte qui voit cette fiche dans l'application. Peut rester vide.",
-  "facilitator_hint": "Qui accompagne l'organisation : un coach, une structure ou une autre organisation. Modifiable ici (texte libre).",
+  "facilitator_hint": "Qui accompagne l'organisation : choisi dans la liste des facilitateurs du projet.",
   "filter_facilitator": "Facilitateur",
   "all_facilitators": "Tous les facilitateurs",
   "no_facilitator": "Sans facilitateur",
@@ -717,8 +716,7 @@
  },
  "settings": {
   "facilitator_title": "Facilitateur",
-  "facilitator_desc": "Qui accompagne l'organisation : un coach, une structure ou une autre organisation (par exemple un Field Catalyst). Texte libre, sans effet sur les droits d'accès : il sert à filtrer et comparer dans Cohorte et Analytics.",
-  "facilitator_placeholder": "Nom du coach ou de la structure",
+  "facilitator_desc": "Qui accompagne l'organisation : choisi dans la liste des facilitateurs du projet (Paramètres du projet). Sans effet sur les droits d'accès : il sert à filtrer et comparer dans Cohorte et Analytics, et figure dans les exports.",
   "facilitator_saved": "Enregistré",
   "link_title": "Lien personnel de l'organisation",
   "link_desc": "L'organisation ouvre son diagnostic avec ce lien. Générer un nouveau lien invalide l'ancien. Révoquer le lien coupe l'accès jusqu'à ce que vous en génériez un autre.",
@@ -1386,5 +1384,21 @@
   "confirm": "Supprimer le diagnostic",
   "confirm_both": "Supprimer le diagnostic et l'organisation",
   "done": "Diagnostic supprimé."
+ },
+ "facilitators": {
+  "title": "Facilitateurs du projet",
+  "hint": "Liste dans laquelle l'équipe choisit le facilitateur de chaque organisation : un coach, une structure ou une autre organisation (par exemple un Field Catalyst). Seuls les owners la modifient ; les organisations ne voient ni ne saisissent ce champ.",
+  "empty": "Aucun facilitateur pour l'instant.",
+  "new": "Nouveau facilitateur",
+  "none": "Aucun",
+  "inactive": "désactivé",
+  "activate": "Réactiver",
+  "deactivate": "Désactiver",
+  "saved": "Enregistré",
+  "duplicate": "Ce nom est déjà dans la liste.",
+  "in_use": "Ce facilitateur est attribué à des organisations : désactivez-le plutôt.",
+  "delete_confirm": "Supprimer « {name} » de la liste ?",
+  "legacy": "Valeur saisie à la main : « {name} ». Choisissez l'entrée correspondante dans la liste.",
+  "unknown": "Entrée introuvable dans la liste."
  }
 }

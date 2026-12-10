@@ -172,9 +172,10 @@ export default function SubjectPage() {
             onCreateAssessment={type => action('create_assessment', { subjectId: subject.id, type })}
             subject={subject} owner={staff.isOwner(subject.project.id)}
             onSubjectUpdate={async patch => {
-              const { error } = await sb().from('subjects').update(patch).eq('id', subject.id);
+              const { data, error } = await sb().from('subjects').update(patch).eq('id', subject.id).select('facilitator, facilitator_id').maybeSingle();
               if (error) throw error;
-              setSubject(s => ({ ...s, ...patch }));
+              if (!data) throw new Error('forbidden');   // aucune ligne modifiée : pas le droit
+              setSubject(s => ({ ...s, ...patch, ...data }));
             }} />
           {staff.isOwner(subject.project.id) ? (
             <DangerZone subject={subject} assessment={current} assessments={assessments} bank={bank} answers={answers}

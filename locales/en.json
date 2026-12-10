@@ -25,7 +25,6 @@
   "staff": "Team area"
  },
  "entry": {
-  "facilitator": "Facilitator",
   "optional": "(optional)",
   "title": "Start your assessment",
   "default_welcome": "Project {project}. Enter your organisation's name and an email address: we create your file and send you your personal link.",
@@ -252,7 +251,7 @@
  },
  "cohort": {
   "coach_hint": "Account that can see this record in the application. May stay empty.",
-  "facilitator_hint": "Who supports the organisation: a coach, a structure or another organisation. Editable here (free text).",
+  "facilitator_hint": "Who supports the organisation: picked from the project's facilitator list.",
   "filter_facilitator": "Facilitator",
   "all_facilitators": "All facilitators",
   "no_facilitator": "No facilitator",
@@ -717,8 +716,7 @@
  },
  "settings": {
   "facilitator_title": "Facilitator",
-  "facilitator_desc": "Who supports the organisation: a coach, a structure or another organisation (for example a Field Catalyst). Free text, no effect on access rights: used to filter and compare in Cohort and Analytics.",
-  "facilitator_placeholder": "Name of the coach or structure",
+  "facilitator_desc": "Who supports the organisation: picked from the project's facilitator list (Project settings). No effect on access rights: used to filter and compare in Cohort and Analytics, and included in exports.",
   "facilitator_saved": "Saved",
   "link_title": "Organisation's personal link",
   "link_desc": "The organisation opens its assessment with this link. Generating a new link invalidates the old one. Revoking the link cuts access until you generate another.",
@@ -1386,5 +1384,21 @@
   "confirm": "Delete the assessment",
   "confirm_both": "Delete the assessment and the organisation",
   "done": "Assessment deleted."
+ },
+ "facilitators": {
+  "title": "Project facilitators",
+  "hint": "List from which the team picks each organisation's facilitator: a coach, a structure or another organisation (for example a Field Catalyst). Only owners edit it; organisations neither see nor enter this field.",
+  "empty": "No facilitator yet.",
+  "new": "New facilitator",
+  "none": "None",
+  "inactive": "inactive",
+  "activate": "Reactivate",
+  "deactivate": "Deactivate",
+  "saved": "Saved",
+  "duplicate": "This name is already in the list.",
+  "in_use": "This facilitator is assigned to organisations: deactivate it instead.",
+  "delete_confirm": "Remove “{name}” from the list?",
+  "legacy": "Value typed by hand: “{name}”. Pick the matching entry in the list.",
+  "unknown": "Entry not found in the list."
  }
 }
