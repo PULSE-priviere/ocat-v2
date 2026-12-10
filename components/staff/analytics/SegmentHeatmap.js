@@ -1,22 +1,39 @@
-// Bloc 5 : comparaison par segment. Carte de chaleur (une ligne par groupe + « Ensemble », une colonne par section).
+// Bloc 5 : comparaison par segment. Carte de chaleur (une ligne par groupe + « Ensemble », une colonne par section notée).
 // Groupes de moins de 10 organisations : grisés, mention « indicatif », jamais exclus.
-import { Block, fmtScore, fmtPct, heatColor, csvFile } from './ui';
-import { PROFILE_KEYS, CFG } from '../../../lib/analytics';
+// Chaque case suit lib/scoring.js (valeur provisoire marquée *), sa couleur suit les tranches de score et s'accompagne
+// de la valeur et d'un symbole. Survol et focus clavier : infobulle sans aucun nom d'organisation.
+import { Block, fmtScore, fmtPct, heatColor, BAND_MARKS, csvFile } from './ui';
+import { PROFILE_KEYS, CFG, bandOf } from '../../../lib/analytics';
 import { pick } from '../../../lib/i18n';
 
 export default function SegmentHeatmap({ view, table, ctx, onBy }) {
   const { t, lang, label, project, type } = ctx;
-  const by = view.segBy, seg = view.segments, sections = view.model.sections;
+  const by = view.segBy, seg = view.segments, sections = view.model.sections.filter(s => s.kind !== 'data');
   const showGuided = ['facilitator', 'coach'].includes(by);
   const keys = PROFILE_KEYS.filter(k => k !== 'country' || view.model.options.country.length > 1);
-  const cell = (v, r, title) => (
-    <td className="hcell" style={{ background: heatColor(v) }} title={`${title} : ${fmtScore(v, lang)} (${t('analytics.col_n')} ${r.n})`}>{fmtScore(v, lang)}</td>
-  );
+  const cell = (c, rowKey, group, title, colKey) => {
+    const id = `hc-${rowKey}-${colKey}`.replace(/[^\w-]/g, '_');
+    const band = bandOf(c.value ?? null);
+    const val = c.value === null ? '—' : `${fmtScore(c.value, lang)}${c.provisional ? '*' : ''}`;
+    return (
+      <td key={colKey} className={`hcell${c.value === null ? ' empty' : ''}`} style={{ background: heatColor(c.value) }} tabIndex={0} aria-describedby={id}>
+        {band ? <span className="hmark" aria-hidden="true">{BAND_MARKS[band]}</span> : null}{val}
+        <span className="htip" role="tooltip" id={id}>
+          <b>{title}</b>
+          <span>{group}</span>
+          <span>{t('analytics.tip_score')} : {val}{band ? ` (${t(`analytics.band_${band}`)})` : ''}</span>
+          {c.provisional ? <span className="muted">{t('analytics.tip_provisional')}</span> : null}
+          <span>{t('analytics.tip_answers', { n: c.n, total: c.total })}</span>
+          {c.support ? <span>{t('analytics.tip_support', { n: c.support })}</span> : null}
+        </span>
+      </td>
+    );
+  };
   const row = (r, name, total) => (
     <tr key={r.key} className={`${r.small && !total ? 'small' : ''} ${total ? 'total' : ''}`}>
       <th scope="row">{name}{r.small && !total ? <span className="pill grey">{t('analytics.indicative')}</span> : null}</th>
-      {sections.map(s => cell(r.sections[s.id], r, `S${s.idx} ${pick(s, 'name', lang)}`))}
-      {cell(r.global, r, t('analytics.col_global'))}
+      {sections.map(s => cell(r.cells[s.id], r.key, name, `S${s.idx} ${pick(s, 'name', lang)}`, s.id))}
+      {cell(r.globalCell, r.key, name, t('analytics.col_global'), 'global')}
       <td className="right">{r.n}</td>
     </tr>
   );
@@ -41,6 +58,10 @@ export default function SegmentHeatmap({ view, table, ctx, onBy }) {
           {row(seg.total, t('analytics.all'), true)}
         </tbody>
       </table></div>
+      <p className="small muted aheat-legend">
+        {CFG.bands.map(b => <span key={b.key}><span className="hswatch" style={{ background: heatColor(b.min) }} aria-hidden="true">{BAND_MARKS[b.key]}</span>{t(`analytics.band_${b.key}`)}</span>)}
+        <span>{t('analytics.legend_provisional')}</span>
+      </p>
       {showGuided ? (
         <div className="aguided">
           <p className="small"><b>{t('analytics.guided_title')}</b> <span className="muted">{t('analytics.guided_hint')}</span></p>

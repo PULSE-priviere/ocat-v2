@@ -1106,7 +1106,7 @@
   "weak": "Weakest",
   "strong": "Strongest",
   "b5_title": "Comparison by segment",
-  "b5_hint": "Mean of the organisations in each group. Groups of fewer than {n} organisations are indicative (greyed out). Hover over a cell for the value and count.",
+  "b5_hint": "Mean of the organisations in each group. Groups of fewer than {n} organisations are indicative (greyed out). Hover over a cell or focus it with the keyboard for details.",
   "compare_by": "Compare by",
   "indicative": "indicative",
   "by_org_size": "Size",
@@ -1166,7 +1166,12 @@
   "r_na": "Questions with more than {pct}% N/A: flagged and excluded from the top and bottom lists.",
   "r_group": "Groups of fewer than {n} organisations: indicative, never excluded.",
   "r_evolution": "Change over time: only organisations present in both compared assessments.",
-  "r_completion": "Completion = scored questions answered (N/A included) / scored questions."
+  "r_completion": "Completion = scored questions answered (N/A included) / scored questions.",
+  "tip_score": "Score",
+  "tip_provisional": "Provisional value: at least one section is incomplete",
+  "tip_answers": "{n} organisations with answers out of {total}",
+  "tip_support": "{n} support requests",
+  "legend_provisional": "* provisional value (incomplete section)"
  },
  "midline": {
   "open": "Send the midline",

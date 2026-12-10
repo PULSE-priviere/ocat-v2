@@ -1106,7 +1106,7 @@
   "weak": "Plus faibles",
   "strong": "Plus fortes",
   "b5_title": "Comparaison par segment",
-  "b5_hint": "Moyenne des organisations de chaque groupe. Groupes de moins de {n} organisations : indicatifs (grisés). Survolez une cellule pour la valeur et l'effectif.",
+  "b5_hint": "Moyenne des organisations de chaque groupe. Groupes de moins de {n} organisations : indicatifs (grisés). Survolez une cellule ou placez-y le focus au clavier pour le détail.",
   "compare_by": "Comparer par",
   "indicative": "indicatif",
   "by_org_size": "Taille",
@@ -1166,7 +1166,12 @@
   "r_na": "Questions à plus de {pct} % de N/A : signalées et exclues du top et du flop.",
   "r_group": "Groupe de moins de {n} organisations : indicatif, jamais exclu.",
   "r_evolution": "Évolution : seules les organisations présentes aux deux évaluations comparées.",
-  "r_completion": "Complétude = questions notées répondues (N/A compris) / questions notées."
+  "r_completion": "Complétude = questions notées répondues (N/A compris) / questions notées.",
+  "tip_score": "Score",
+  "tip_provisional": "Valeur provisoire : au moins une section incomplète",
+  "tip_answers": "{n} organisations avec réponse sur {total}",
+  "tip_support": "{n} appuis demandés",
+  "legend_provisional": "* valeur provisoire (section incomplète)"
  },
  "midline": {
   "open": "Envoyer le midline",
