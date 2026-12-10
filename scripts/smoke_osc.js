@@ -1,8 +1,9 @@
 // Test de fumée du parcours OSC par les routes API, sur une installation de TEST.
-// Usage : node scripts/smoke_osc.js https://app.vercel.app <slug-du-lien-public>
+// Usage : node scripts/smoke_osc.js https://app.vercel.app <slug-du-lien-public> [id-d-un-coach-du-projet]
+// Avec l'id d'un coach : vérifie aussi les deux types de liens (générique, lien personnel ?coach=, lien d'un ex-coach).
 // Crée une OSC fictive, répond à 2 sections, vérifie la reprise, termine, soumet.
 // Turnstile doit être désactivé sur l'installation de test (TURNSTILE_SECRET_KEY vide).
-const [base, slug] = process.argv.slice(2);
+const [base, slug, coachId] = process.argv.slice(2);
 if (!base || !slug) { console.error('Usage : node scripts/smoke_osc.js <url> <slug>'); process.exit(1); }
 const post = async (path, body) => {
   const r = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -72,6 +73,26 @@ const check = (label, ok) => { console.log(`${ok ? 'OK    ' : 'ÉCHEC '} ${label
   check('même e-mail : aucun lien affiché, renvoi par e-mail', again.json.status === 'exists' && !again.json.url);
   const old = await post('/api/osc/load', { token });
   check('ancien lien remplacé après renvoi', old.status === 404);
+
+  // Liens coach : générique et personnel
+  const get = async path => (await fetch(base + path)).json().catch(() => ({}));
+  const coachOf = async url => (await post('/api/osc/load', { token: url.split('/a/')[1] })).json.coach;
+  const pub = await get(`/api/public/project?slug=${encodeURIComponent(slug)}`);
+  const offered = (pub.coaches || []).map(c => c.id);
+  const ghost = '00000000-0000-4000-8000-000000000000';
+  // Lien générique : un coach non proposé (ou aucun choix offert) n'est jamais retenu
+  const forged = await post('/api/public/enter', { slug, name: 'OSC générique', firstName: 'G', lastName: 'G', email: 'g' + email, consent: true, coachId: coachId && !offered.includes(coachId) ? coachId : ghost, ...profile });
+  check('lien générique : coach non proposé ignoré → sans coach', forged.json.status === 'created' && (await coachOf(forged.json.url)) === null);
+  if (coachId) {
+    const own = await get(`/api/public/project?slug=${encodeURIComponent(slug)}&coach=${coachId}`);
+    check('lien personnel : coach affiché, pas de liste de choix', !!own.presetCoach && own.presetCoach.id === coachId);
+    const viaLink = await post('/api/public/enter', { slug, name: 'OSC lien coach', firstName: 'C', lastName: 'C', email: 'c' + email, consent: true, coachLink: coachId, coachId: offered.find(id => id !== coachId) || '', ...profile });
+    check('lien personnel : rattachée au coach, même si un autre choix est envoyé', viaLink.json.status === 'created' && !!(await coachOf(viaLink.json.url)));
+  } else console.log('(lien personnel non testé : passer l\'id d\'un coach du projet en 3e argument)');
+  const stale = await get(`/api/public/project?slug=${encodeURIComponent(slug)}&coach=${ghost}`);
+  check('lien d\'un ex-coach : signalé, pas de liste de choix', stale.staleCoach === true && !stale.presetCoach && (stale.coaches || []).length === 0);
+  const viaStale = await post('/api/public/enter', { slug, name: 'OSC ex-coach', firstName: 'S', lastName: 'S', email: 's' + email, consent: true, coachLink: ghost, coachId: offered[0] || '', ...profile });
+  check('lien d\'un ex-coach : entrée sans coach', viaStale.json.status === 'created' && (await coachOf(viaStale.json.url)) === null);
 
   console.log(failed ? `\n${failed} échec(s)` : '\nTout est OK');
   process.exit(failed ? 1 : 0);

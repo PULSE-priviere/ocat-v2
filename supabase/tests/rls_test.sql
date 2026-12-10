@@ -368,6 +368,39 @@ do $$ begin
   insert into results values ('suivi révoqué : viewer_load forbidden', false);
 exception when others then insert into results values ('suivi révoqué : viewer_load forbidden', sqlerrm = 'forbidden'); end $$;
 
+-- Liens coach et démission (0022) : données isolées dans un projet P3
+reset role;
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000000f1','partant@test'), ('00000000-0000-0000-0000-0000000000f2','reprise@test');
+insert into profiles(id, email, is_admin) values ('00000000-0000-0000-0000-0000000000f1','partant@test', false), ('00000000-0000-0000-0000-0000000000f2','reprise@test', false);
+insert into projects(id, name, framework_id) values ('40000000-0000-0000-0000-000000000003','P3','10000000-0000-0000-0000-000000000001');
+insert into memberships(user_id, project_id, role) values
+ ('00000000-0000-0000-0000-00000000000b','40000000-0000-0000-0000-000000000003','owner'),
+ ('00000000-0000-0000-0000-0000000000f1','40000000-0000-0000-0000-000000000003','coach'),
+ ('00000000-0000-0000-0000-0000000000f2','40000000-0000-0000-0000-000000000003','coach');
+insert into subjects(id, project_id, name, email, coach_id, entry_coach_id) values
+ ('50000000-0000-0000-0000-0000000000f1','40000000-0000-0000-0000-000000000003','OSC F1','f1@test','00000000-0000-0000-0000-0000000000f1', null),
+ ('50000000-0000-0000-0000-0000000000f2','40000000-0000-0000-0000-000000000003','OSC F2','f2@test','00000000-0000-0000-0000-0000000000f1', null),
+ ('50000000-0000-0000-0000-0000000000f3','40000000-0000-0000-0000-000000000003','OSC F3','f3@test', null, '00000000-0000-0000-0000-0000000000f1');
+set local role authenticated;
+-- Le coach partant ne peut pas transmettre son portefeuille lui-même (subjects_guard)
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', true);
+do $$ begin
+  update subjects set coach_id = '00000000-0000-0000-0000-0000000000f2' where project_id = '40000000-0000-0000-0000-000000000003';
+  insert into results values ('coach : changement de coach en masse refusé', false);
+exception when others then insert into results values ('coach : changement de coach en masse refusé', sqlerrm = 'only_owner_can_reassign'); end $$;
+-- L'autre coach ne voit pas l'organisation entrée par le lien d'un ex-coach (sans coach)
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f2', true);
+insert into results select 'coach : ne voit pas les organisations sans coach', (select count(*) from subjects where project_id = '40000000-0000-0000-0000-000000000003') = 0;
+-- L'owner voit le lien d'origine et réaffecte tout le portefeuille d'un coup
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
+insert into results select 'owner : project_load renvoie entry_coach_id',
+  (select count(*) from jsonb_array_elements(project_load('40000000-0000-0000-0000-000000000003')->'subjects') x where x->>'entry_coach_id' = '00000000-0000-0000-0000-0000000000f1') = 1;
+update subjects set coach_id = '00000000-0000-0000-0000-0000000000f2' where id in ('50000000-0000-0000-0000-0000000000f1','50000000-0000-0000-0000-0000000000f2','50000000-0000-0000-0000-0000000000f3');
+insert into results select 'owner : changement de coach en masse',
+  (select count(*) from subjects where project_id = '40000000-0000-0000-0000-000000000003' and coach_id = '00000000-0000-0000-0000-0000000000f2') = 3;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f2', true);
+insert into results select 'nouveau coach : voit le portefeuille repris', (select count(*) from subjects where project_id = '40000000-0000-0000-0000-000000000003') = 3;
+
 reset role;
 select test, case when ok then 'OK' else 'ÉCHEC' end as result from results;
 rollback;
