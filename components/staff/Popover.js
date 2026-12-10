@@ -71,12 +71,17 @@ export function MoreMenu({ items, label, align = 'right', className = 'sx-iconbt
 export function Modal({ title, onClose, children, wide = false }) {
   const { t } = useI18n();
   const ref = useRef(null);
+  // onClose change à chaque rendu (fonction fléchée côté appelant) : on le garde dans une ref
+  // pour que l'effet ne tourne qu'à l'ouverture, sinon le focus quitte le champ à chaque frappe.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose(); };
+    const onKey = e => { if (e.key === 'Escape') closeRef.current?.(); };
     document.addEventListener('keydown', onKey);
-    ref.current?.querySelector('input, select, textarea, button')?.focus();
+    const box = ref.current;
+    (box?.querySelector('input:not([type=hidden]):not([disabled]), select, textarea') || box?.querySelector('button'))?.focus();
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
   return (
     <div className="sx-modal-bg" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={`sx-modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={ref}>
