@@ -58,6 +58,8 @@ export default async function handler(req, res) {
     if (e) return fail(res, 500, 'server_error');
   } else if (op === 'profile') {
     const patch = req.body.patch || {}, out = {};
+    // Le facilitateur est choisi par l'équipe : refusé ici, même si l'écran ne le propose pas
+    if ('facilitator' in patch || 'facilitator_id' in patch) return fail(res, 403, 'forbidden');
     for (const f of ['contact_first_name', 'contact_last_name']) {
       if (f in patch) { const v = String(patch[f] || '').trim().slice(0, 100); if (!v) return fail(res, 400, 'invalid_profile'); out[f] = v; }
     }

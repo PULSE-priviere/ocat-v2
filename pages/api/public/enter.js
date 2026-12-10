@@ -10,11 +10,13 @@ import { resolveCoach } from '../../../lib/coachAssign';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return fail(res, 405, 'method');
-  const { slug, name, firstName, lastName, email, coachId, coachLink, consent, lang = 'fr', captcha, country, orgType, orgSize, facilitator } = req.body || {};
+  const { slug, name, firstName, lastName, email, coachId, coachLink, consent, lang = 'fr', captcha, country, orgType, orgSize } = req.body || {};
+  // Le facilitateur est choisi par l'équipe (liste du projet) : une organisation ne peut pas le fournir
+  const body = req.body || {};
+  if ((body.facilitator != null && body.facilitator !== '') || body.facilitator_id != null || body.facilitatorId != null) return fail(res, 400, 'invalid_form');
   const first = String(firstName || '').trim().slice(0, 100), last = String(lastName || '').trim().slice(0, 100);
   const cleanName = String(name || '').trim().slice(0, 200);
   const cleanEmail = String(email || '').trim().toLowerCase();
-  const cleanFacilitator = String(facilitator || '').trim().replace(/\s+/g, ' ').slice(0, 120) || null;   // facultatif, texte libre
   if (!cleanName || !first || !last || !isEmail(cleanEmail)) return fail(res, 400, 'invalid_form');
   if (!consent) return fail(res, 400, 'consent_required');
   const ip = clientIp(req);
@@ -45,7 +47,7 @@ export default async function handler(req, res) {
 
   const { coach, entryCoach } = await resolveCoach(db, p, { coachLink, coachId });
   const { data: subj, error: e1 } = await db.from('subjects')
-    .insert({ project_id: p.id, name: cleanName, contact_first_name: first, contact_last_name: last, email: cleanEmail, coach_id: coach, entry_coach_id: entryCoach, origin: 'public', country: cc, org_type: orgType, org_size: orgSize, facilitator: cleanFacilitator }).select('id').single();
+    .insert({ project_id: p.id, name: cleanName, contact_first_name: first, contact_last_name: last, email: cleanEmail, coach_id: coach, entry_coach_id: entryCoach, origin: 'public', country: cc, org_type: orgType, org_size: orgSize }).select('id').single();
   if (e1) return fail(res, 500, 'server_error');
   const token = newToken();
   const { data: asm, error: e2 } = await db.from('assessments')
