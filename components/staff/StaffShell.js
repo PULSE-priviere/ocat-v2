@@ -66,7 +66,7 @@ export default function StaffShell({ staff, project, active, crumbs = [], title,
           {project ? (
             <>
               <span className="sx-sep" aria-hidden="true">/</span>
-              <Popover className="sx-projbtn" label={t('ux.switch_project')} panelClass="sx-menu sx-projmenu"
+              <Popover className="sx-projbtn" label={`${t('ux.switch_project')} : ${safeStr(project.name)}`} panelClass="sx-menu sx-projmenu"
                 trigger={<><span className="sq" style={{ background: projectColor(staff.projects, project.id) }} /><span className="sx-projname" data-tour="side-project">{safeStr(project.name)}</span><Icon name="updown" size={12} /></>}>
                 {close => (
                   <div role="menu">

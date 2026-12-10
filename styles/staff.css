@@ -45,8 +45,8 @@
 
 /* Popovers et menus */
 .sx-pop { position: relative; display: inline-flex; }
-.sx-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; background: #fff; border: 1px solid var(--b1); border-radius: 10px; box-shadow: 0 8px 28px rgba(28, 25, 23, 0.12); padding: 12px; min-width: 240px; color: var(--t1); white-space: normal; }
-.sx-pop.right .sx-panel { left: auto; right: 0; }
+.sx-panel { position: fixed; z-index: 90; max-height: calc(100vh - 80px); overflow: auto; background: #fff; border: 1px solid var(--b1); border-radius: 10px; box-shadow: 0 8px 28px rgba(28, 25, 23, 0.12); padding: 12px; min-width: 240px; color: var(--t1); white-space: normal; }
+
 .sx-panel.sx-menu { padding: 4px; min-width: 200px; }
 .sx-projmenu { max-height: 60vh; overflow: auto; min-width: 280px; }
 .sx-menuitem { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 8px 10px; border: 0; background: none; border-radius: 6px; font: inherit; color: var(--t1); text-decoration: none; cursor: pointer; white-space: nowrap; }

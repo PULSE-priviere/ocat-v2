@@ -17,15 +17,31 @@ export function useDismiss(open, close) {
 }
 
 // Bouton qui ouvre un panneau. trigger : contenu du bouton ; children : fonction (close) => contenu
+// Le panneau est positionné en « fixed » sous le bouton : il n'est jamais rogné par un conteneur qui défile (tableau)
 export function Popover({ trigger, label, className = 'btn', align = 'left', panelClass = '', children, stop = false }) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState(null);
   const close = () => setOpen(false);
   const ref = useDismiss(open, close);
+  useEffect(() => {
+    if (!open) return undefined;
+    const place = () => {
+      const r = ref.current?.querySelector('[aria-expanded]')?.getBoundingClientRect();
+      if (!r) return;
+      const top = r.bottom + 6;
+      setPos(align === 'right' ? { top, right: Math.max(8, window.innerWidth - r.right) } : { top, left: Math.max(8, r.left) });
+    };
+    place();
+    const onScroll = e => { if (!ref.current?.contains(e.target)) close(); };
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', onScroll, true);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', onScroll, true); };
+  }, [open, align]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={`sx-pop ${align}`} ref={ref} onClick={stop ? e => e.stopPropagation() : undefined}>
       <button type="button" className={className} aria-haspopup="true" aria-expanded={open} aria-label={label} title={label}
         onClick={e => { if (stop) { e.preventDefault(); e.stopPropagation(); } setOpen(o => !o); }}>{trigger}</button>
-      {open ? <div className={`sx-panel ${panelClass}`}>{children(close)}</div> : null}
+      {open && pos ? <div className={`sx-panel ${panelClass}`} style={{ position: 'fixed', ...pos }}>{children(close)}</div> : null}
     </div>
   );
 }

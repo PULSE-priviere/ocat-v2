@@ -73,7 +73,7 @@ function SharePopover({ project, staff, owner }) {
 function FilterButton({ label, value, options, onChange }) {
   const cur = options.find(o => o.value === value) || options[0];
   return (
-    <Popover className={`sx-filterbtn ${value ? 'set' : ''}`} label={label} panelClass="sx-menu" align="right"
+    <Popover className={`sx-filterbtn ${value ? 'set' : ''}`} label={`${label} : ${cur.label}`} panelClass="sx-menu" align="right"
       trigger={<>{label} : {cur.short || cur.label} ▾</>}>
       {close => (
         <div role="menu">
