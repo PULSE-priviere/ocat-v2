@@ -37,6 +37,7 @@ const appConfig = {
   analytics: {
     naAlert: 0.10,                 // question signalée au-delà de 10 % de N/A (et exclue du top/flop)
     minGroup: 10,                  // groupe de moins de 10 organisations : affiché « indicatif », grisé, jamais exclu
+    minCell: 3,                    // case de moins de 3 organisations avec score : signalée ⚠ (effectif faible), jamais masquée
     lowCompletion: 80,             // qualité des données : organisations sous 80 % de complétude
     lowSection: 1.5,               // chiffres clés : sections dont la moyenne est sous ce seuil
     topN: 10,                      // nombre de pratiques dans le top et le flop

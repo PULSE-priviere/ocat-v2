@@ -891,6 +891,11 @@ input.sess-field { padding: 0.35rem 0; }
 .aheat td.hcell { position: relative; cursor: default; }
 .aheat td.hcell:hover, .aheat td.hcell:focus { z-index: 30; opacity: 1; box-shadow: inset 0 0 0 2px var(--b2); }
 .aheat td.hcell:focus-visible { outline: 2px solid var(--t1); outline-offset: -2px; }
+.aheat td.hcell .hn { display: block; font-size: 0.7rem; color: var(--t2); white-space: nowrap; }
+.aheat td.hcell .hlow { color: #9a5b00; }
+.aheat th.small { opacity: 0.55; }
+.aheat.flip th[scope="row"] { white-space: normal; min-width: 12rem; }
+.aheat .htip .warn { color: #9a5b00; }
 .aheat td.hcell.empty { color: var(--t3, #8a94a0); }
 .aheat .hmark { margin-right: 0.25rem; font-size: 0.7rem; opacity: 0.75; }
 .aheat .htip { display: none; position: fixed; z-index: 1000; top: 0; left: 0; visibility: hidden; min-width: 12rem; max-width: 18rem;

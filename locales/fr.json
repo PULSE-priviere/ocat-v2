@@ -1182,7 +1182,10 @@
   "tip_provisional": "Valeur provisoire : au moins une section incomplète",
   "tip_answers": "{n} organisations avec réponse sur {total}",
   "tip_support": "{n} appuis demandés",
-  "legend_provisional": "* valeur provisoire (section incomplète)"
+  "legend_provisional": "* valeur provisoire (section incomplète)",
+  "flip": "Sections en lignes",
+  "tip_low": "Effectif faible (moins de {n} organisations) : à interpréter avec prudence",
+  "legend_low": "⚠ case de moins de {n} organisations avec score (effectif faible)"
  },
  "midline": {
   "open": "Envoyer le midline",

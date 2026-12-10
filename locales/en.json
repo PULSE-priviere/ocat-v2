@@ -1182,7 +1182,10 @@
   "tip_provisional": "Provisional value: at least one section is incomplete",
   "tip_answers": "{n} organisations with answers out of {total}",
   "tip_support": "{n} support requests",
-  "legend_provisional": "* provisional value (incomplete section)"
+  "legend_provisional": "* provisional value (incomplete section)",
+  "flip": "Sections as rows",
+  "tip_low": "Small count (fewer than {n} organisations): interpret with care",
+  "legend_low": "⚠ cell with fewer than {n} scored organisations (small count)"
  },
  "midline": {
   "open": "Send the midline",

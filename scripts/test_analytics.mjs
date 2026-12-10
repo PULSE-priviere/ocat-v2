@@ -142,6 +142,22 @@ ok('table Organisations : une ligne par organisation retenue', () => assert.equa
     const fake = ['50+', '', '21-50', '6-20', '1-5'].map(org_size => ({ ...vi.records[0], profile: { ...vi.records[0].profile, org_size } }));
     assert.deepEqual(A.segments(fake, model, 'org_size').rows.map(r => r.key), ['1-5', '6-20', '21-50', '50+', A.NONE]);
   });
+  ok('comparaison par taille : chaque case = moyenne des scores individuels des organisations de la taille', () => {
+    for (const key of ['1-5', '6-20', '21-50', '50+']) {
+      const row = vi.segments.rows.find(r => r.key === key); if (!row) continue;
+      for (const s of model.sections) {
+        const vals = vi.records.filter(r => r.profile.org_size === key).map(r => r.display?.[s.id]?.value).filter(x => x !== null && x !== undefined);
+        assert.equal(row.cells[s.id].n, vals.length, `${key} ${s.id} n`);
+        assert.equal(row.cells[s.id].value, A.mean(vals), `${key} ${s.id} moyenne`);
+        assert.equal(row.cells[s.id].low, vals.length > 0 && vals.length < A.CFG.minCell, `${key} ${s.id} effectif faible`);
+      }
+    }
+  });
+  ok('export des segments : score et effectif par section', () => {
+    const tb = A.tables(vi, { t: k => k, lang: 'fr', label: (_, v) => v }).segments;
+    const i = tb.columns.findIndex(c => c.name === 'n S1' || c.label === 'n S1' || Object.values(c).includes('n S1'));
+    assert.ok(i > 0, 'colonne n S1'); const r = tb.rows.find(x => x[0] === '1-5'); assert.equal(r[i], 1);
+  });
   ok('aucune case pour une section libre', () => [...vi.segments.rows, vi.segments.total].forEach(r => assert.equal(r.cells.s4, undefined)));
 }
 console.log(`\n${n} vérifications réussies`);

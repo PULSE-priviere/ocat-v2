@@ -23,7 +23,7 @@ import DataSections from './analytics/DataSections';
 
 // Filtre → paramètre d'URL
 const PARAM = { type: 'type', facilitator: 'fac', coach: 'coach', org_size: 'size', org_type: 'otype', mode: 'mode', country: 'country' };
-const VIEW_PARAMS = ['ip', 'seg', 'evo', 'sec', 'sort'];
+const VIEW_PARAMS = ['ip', 'seg', 'evo', 'sec', 'sort', 'flip'];
 
 export default function Analytics({ project }) {
   const { t, lang } = useI18n();
@@ -128,7 +128,8 @@ export default function Analytics({ project }) {
             onSort={v => setParams({ sort: v === 'score' ? 'score' : '' })} onPick={id => { setParams({ sec: id }); document.getElementById('a-questions')?.scrollIntoView({ behavior: 'smooth' }); }} />
           <QuestionTable view={view} table={tabs.questions} ctx={ctx} section={str('sec')} onSection={id => setParams({ sec: id })} />
           <TopFlop view={view} table={tabs.topflop} ctx={ctx} />
-          <SegmentHeatmap view={view} table={tabs.segments} ctx={ctx} onBy={v => setParams({ seg: v === 'org_size' ? '' : v })} />
+          <SegmentHeatmap view={view} table={tabs.segments} ctx={ctx} onBy={v => setParams({ seg: v === 'org_size' ? '' : v })}
+            flip={str('flip') === '1'} onFlip={v => setParams({ flip: v ? '1' : '' })} />
           {model.types.length >= 2 ? <Evolution view={view} table={tabs.evolution} ctx={ctx} onTo={v => setParams({ evo: v })} /> : null}
           <DataQuality view={view} table={tabs.quality} ctx={ctx} />
           <DataSections view={view} ctx={ctx} />
