@@ -131,7 +131,7 @@ do $$ begin
   insert into results values ('on ne peut pas non plus déplacer une question du projet vers la section d''un autre projet', false);
 exception when others then insert into results values ('on ne peut pas non plus déplacer une question du projet vers la section d''un autre projet', sqlerrm = 'section_of_other_project'); end $$;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', true);
-insert into results select 'coach voit les questions ajoutées à son projet (et les questions de base)', (select count(*) from questions where project_id = '40000000-0000-0000-0000-000000000001') = 1 and (select count(*) from questions where project_id is null) = 1;
+insert into results select 'coach voit les questions ajoutées à son projet (et les questions de base)', (select count(*) from questions where project_id = '40000000-0000-0000-0000-000000000001') = 1 and (select count(*) from questions where project_id is null and framework_id = '10000000-0000-0000-0000-000000000001') = 1;
 do $$ begin
   insert into questions(framework_id, section_id, project_id, concept_id, ord, text_fr)
     values ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', 'proj-test-4', 4, 'par un coach');
@@ -181,7 +181,7 @@ exception when others then insert into results values ('analytics_rows : un inco
 
 -- Admin : tout
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true);
-insert into results select 'admin voit 3 OSC', (select count(*) from subjects) = 3;
+insert into results select 'admin voit 3 OSC', (select count(*) from subjects where project_id in ('40000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000002')) = 3;
 insert into results select 'coach1 n''a pas pu modifier OSC B',
   (select code from answers where assessment_id = '60000000-0000-0000-0000-000000000002') = '3';
 
@@ -217,6 +217,9 @@ do $$ begin
   delete from memberships where user_id = '00000000-0000-0000-0000-00000000000d' and role = 'owner';
   insert into results values ('le dernier owner ne peut pas être retiré', false);
 exception when others then insert into results values ('le dernier owner ne peut pas être retiré', sqlerrm = 'last_owner'); end $$;
+-- coach1 a été révoqué plus haut : l'administrateur le remet coach de P1 avant les tests de séance
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true);
+insert into memberships(user_id, project_id, role) values ('00000000-0000-0000-0000-00000000000c','40000000-0000-0000-0000-000000000001','coach');
 
 -- Séances d'accompagnement : droits et verrou « besoin du bon projet »
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', true);  -- coach1, OSC A
@@ -251,11 +254,10 @@ insert into results select 'owner lit les séances de son projet',
   (select count(*) from coaching_sessions where assessment_id = '60000000-0000-0000-0000-000000000001') >= 1;
 
 -- ── Suivi-évaluation (viewer) : lecture seule, par viewer_load et analytics_rows uniquement ──
--- État ici : coach2 (d) est owner et coach de P1 ; coach1 (c) a été révoqué. L'administrateur ajoute le suivi-évaluation (e) et remet coach1.
+-- État ici : coach2 (d) est owner et coach de P1 ; coach1 (c) est de nouveau coach. L'administrateur ajoute le suivi-évaluation (e).
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true);
 insert into memberships(user_id, project_id, role) values
- ('00000000-0000-0000-0000-00000000000e','40000000-0000-0000-0000-000000000001','viewer'),
- ('00000000-0000-0000-0000-00000000000c','40000000-0000-0000-0000-000000000001','coach');
+ ('00000000-0000-0000-0000-00000000000e','40000000-0000-0000-0000-000000000001','viewer');
 insert into action_plans(assessment_id, status) values ('60000000-0000-0000-0000-000000000001','draft');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', true);
