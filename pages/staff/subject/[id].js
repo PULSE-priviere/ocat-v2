@@ -1,11 +1,16 @@
 // Fiche OSC : récapitulatif, session d'accompagnement, plan d'accompagnement, paramètres
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
-import Link from 'next/link';
 import Layout from '../../../components/Layout';
-import StaffNav from '../../../components/staff/StaffNav';
-import { StageTracker } from '../../../components/staff/StageBadge';
+import StaffShell from '../../../components/staff/StaffShell';
+import PageHeader from '../../../components/staff/PageHeader';
+import { StageBadge } from '../../../components/staff/StageBadge';
+import { MoreMenu, Modal } from '../../../components/staff/Popover';
+import ShareTab from '../../../components/staff/ShareTab';
 import { stageOf } from '../../../lib/stage';
+import { countryName } from '../../../lib/countries';
+import { orgTypeLabel } from '../../../lib/orgTypes';
+import { contactName } from '../../../lib/names';
 import OrgInfoForm from '../../../components/OrgInfoForm';
 import Recap from '../../../components/staff/Recap';
 import SessionTab from '../../../components/staff/SessionTab';
@@ -19,9 +24,9 @@ import { buildSeries } from '../../../lib/planData';
 import { fullName } from '../../../lib/names';
 import { safeStr } from '../../../lib/safe';
 import { sectionProgress, EVAL_ORDER } from '../../../lib/scoring';
-import appConfig from '../../../app.config';
 
-const TABS = ['recap', 'session', 'plan', 'settings'];
+const TABS = ['recap', 'session', 'plan', 'share', 'settings'];
+const STEPS = ['recap', 'session', 'plan', 'share'];
 
 export default function SubjectPage() {
   const router = useRouter();
@@ -38,6 +43,9 @@ export default function SubjectPage() {
   const [planStatus, setPlanStatus] = useState(null);
   useEffect(() => { if (typeof query.tab === 'string' && TABS.includes(query.tab)) setTab(query.tab); }, [query.tab]);   // ex. /staff/subject/…?tab=session
   const [link, setLink] = useState('');
+  const [editing, setEditing] = useState(false);
+  // Onglet dans l'adresse : un rechargement ou un lien partagé rouvre le même onglet
+  const goTab = k => { setTab(k); router.replace({ pathname: router.pathname, query: { ...query, tab: k } }, undefined, { shallow: true, scroll: false }); };
   const [msg, setMsg] = useState('');
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick(x => x + 1), []);
@@ -104,53 +112,84 @@ export default function SubjectPage() {
 
   const hasWork = Object.values(answers).some(a => String(a.coach_notes || '').trim() || String(a.coach_action || '').trim());
   const stage = stageOf({ assessment: current, plan: planStatus ? { status: planStatus } : null, hasWork });
-  const identity = { org: appConfig.orgName, person: fullName(staff.profile), href: '/staff/profile' };
+  const project = (staff.projects || []).find(p => p.id === subject.project.id) || subject.project;
+  const submitted = !!current && current.status !== 'in_progress';
+  const profileIncomplete = ['country', 'org_type', 'org_size'].some(k => !subject[k]) || !contactName(subject);
+  const meta = [
+    safeStr(subject.email), subject.country ? countryName(subject.country, lang) : '', subject.org_type ? orgTypeLabel({ org_types: subject.project.org_types }, subject.org_type, lang, t) : '',
+    subject.org_size ? t(`profile.opt.org_size.${subject.org_size}`) : '', `${t('ux.coach_lc')} : ${fullName(subject.coach) || t('ux.not_assigned')}`,
+  ].filter(Boolean).join(' · ');
+  const onSubjectSave = async f => {
+    const { error } = await sb().from('subjects').update({
+      contact_first_name: f.contact_first_name.trim(), contact_last_name: f.contact_last_name.trim(),
+      country: f.country || null, org_type: f.org_type || null, org_size: f.org_size || null }).eq('id', subject.id);
+    if (error) throw new Error('server_error');
+    reload();
+  };
+  const view = tab === 'settings' || !current ? 'settings' : tab;
   return (
-    <Layout wide title={safeStr(subject.name)} home="/staff" identity={identity}
-      sidebar={<StaffNav staff={staff} project={subject.project} active="cohort" onSignOut={async () => { await staff.signOut(); router.replace('/login'); }} />}>
-      <Link className="link" href={`/staff?p=${subject.project.id}&tab=cohort`}>← {t('subject.back')}</Link>
-      <div className="subjhead">
-        <h1 className="h1-small">{safeStr(subject.name)}</h1>
-        {current ? <span className="pill">{t(`eval.${current.type}`)}</span> : null}
-        {current ? <span className={`pill ${current.status === 'locked' ? 'amber' : current.status === 'submitted' ? 'green' : 'grey'}`}>{t(`astatus.${current.status}`)}</span> : null}
-        {assessments.length > 1 ? (
-          <select className="evalpick" aria-label={t('cohort.evaluation')} value={current?.id || ''} onChange={e => { setCurrent(assessments.find(a => a.id === e.target.value)); reload(); }}>
-            {assessments.map(a => <option key={a.id} value={a.id}>{t(`eval.${a.type}`)} · {new Date(a.created_at).toLocaleDateString(lang)}</option>)}
-          </select>
-        ) : null}
-      </div>
-
-      <OrgInfoForm compact countries={subject.project.countries} orgTypes={subject.project.org_types || []} value={subject}
-        rows={[{ label: t('dashboard.project'), value: subject.project?.name }, { label: t('dashboard.coach'), value: fullName(subject.coach) }]}
-        onSave={async f => {
-          const { error } = await sb().from('subjects').update({
-            contact_first_name: f.contact_first_name.trim(), contact_last_name: f.contact_last_name.trim(),
-            country: f.country || null, org_type: f.org_type || null, org_size: f.org_size || null }).eq('id', subject.id);
-          if (error) throw new Error('server_error');
-          reload();
-        }} />
+    <StaffShell staff={staff} project={project} active="cohort" title={safeStr(subject.name)}
+      crumbs={[{ label: t('staff.tab_cohort'), href: `/staff?p=${subject.project.id}&tab=cohort` }, { label: safeStr(subject.name) }]}>
+      <PageHeader title={safeStr(subject.name)}
+        badge={current ? <span className="sx-badge">{t(`eval.${current.type}`)}</span> : null}
+        sub={<>
+          {meta}{contactName(subject) ? <> · {contactName(subject)}</> : null} · <button type="button" className="sx-link accent" onClick={() => setEditing(true)}>{t('profile.edit')}</button>
+          {profileIncomplete ? <> · <span className="sx-remind">{t('profile.to_complete')}</span></> : null}
+        </>}
+        actions={<>
+          {assessments.length > 1 ? (
+            <select className="sx-evalpick" aria-label={t('cohort.evaluation')} value={current?.id || ''} onChange={e => { setCurrent(assessments.find(a => a.id === e.target.value)); reload(); }}>
+              {assessments.map(a => <option key={a.id} value={a.id}>{t(`eval.${a.type}`)} · {new Date(a.created_at).toLocaleDateString(lang)}</option>)}
+            </select>
+          ) : null}
+          {current ? <StageBadge stage={stage} date={current.session_date} /> : null}
+        </>} />
       {msg && msg !== 'forbidden' ? <p className="error">{t(`errors.${msg}`)}</p> : null}
 
-      {current ? <StageTracker stage={stage} date={current.session_date} /> : null}
-      <nav className="tabs" role="tablist">
-        {TABS.map(k => <button key={k} data-tour={`subject-tab-${k}`} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t(`subject.tab_${k}`)}</button>)}
-      </nav>
-      {tab === 'settings' || !current ? (
-        <SettingsTab assessment={current} link={link} onAction={action} onUpdate={updateAssessment}
-          onCreateAssessment={type => action('create_assessment', { subjectId: subject.id, type })}
-          subject={subject} owner={staff.isOwner(subject.project.id)}
-          onSubjectUpdate={async patch => {
-            const { error } = await sb().from('subjects').update(patch).eq('id', subject.id);
-            if (error) throw error;
-            setSubject(s => ({ ...s, ...patch }));
-          }} />
-      ) : tab === 'recap' ? (
-        <Recap bank={bank} progress={progress} answers={answers} series={series} assessment={current} saveAnswer={saveAnswer} onStartSession={() => setTab('session')} />
-      ) : tab === 'session' ? (
-        <SessionTab hasWork={hasWork} onUpdate={updateAssessment} bank={bank} answers={answers} assessment={current} goPlan={() => setTab('plan')} />
+      <div className="sx-tabs" role="tablist" aria-label={t('stage.title')}>
+        {current ? STEPS.map((k, i) => {
+          const done = k === 'recap' ? submitted : k === 'share' ? stage === 'shared' : false;
+          return (
+            <button key={k} type="button" role="tab" data-tour={`subject-tab-${k}`} aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => goTab(k)}>
+              <span className={`sx-stepnum ${done ? 'done' : ''}`} aria-hidden="true">{done ? '✓' : i + 1}</span>{t(`ux.step_${k}`)}{done ? <span className="sr">{` (${t('ux.done')})`}</span> : null}
+            </button>
+          );
+        }) : null}
+        <span className="grow" />
+        <MoreMenu label={t('ux.org_settings')} items={[
+          { label: t('subject.tab_settings'), onClick: () => goTab('settings') },
+          { label: t('profile.edit'), onClick: () => setEditing(true) },
+        ]} />
+      </div>
+
+      {view === 'settings' ? (
+        <>
+          <h2 className="sx-h2">{t('subject.tab_settings')}</h2>
+          <SettingsTab assessment={current} link={link} onAction={action} onUpdate={updateAssessment}
+            onCreateAssessment={type => action('create_assessment', { subjectId: subject.id, type })}
+            subject={subject} owner={staff.isOwner(subject.project.id)}
+            onSubjectUpdate={async patch => {
+              const { error } = await sb().from('subjects').update(patch).eq('id', subject.id);
+              if (error) throw error;
+              setSubject(s => ({ ...s, ...patch }));
+            }} />
+        </>
+      ) : view === 'recap' ? (
+        <Recap bank={bank} progress={progress} answers={answers} series={series} assessment={current} saveAnswer={saveAnswer}
+          stage={stage} hasWork={hasWork} onUpdate={updateAssessment} goTab={goTab} />
+      ) : view === 'session' ? (
+        <SessionTab stage={stage} hasWork={hasWork} onUpdate={updateAssessment} bank={bank} answers={answers} assessment={current} goPlan={() => goTab('plan')} />
+      ) : view === 'share' ? (
+        <ShareTab assessment={current} onUpdate={updateAssessment} onAction={action} link={link} onStatus={setPlanStatus} />
       ) : (
         <PlanEditor assessment={current} bank={bank} answers={answers} onStatus={setPlanStatus} />
       )}
-    </Layout>
+
+      {editing ? (
+        <Modal title={t('profile.title')} onClose={() => setEditing(false)} wide>
+          <OrgInfoForm startEditing onDone={() => setEditing(false)} countries={subject.project.countries} orgTypes={subject.project.org_types || []} value={subject} onSave={onSubjectSave} />
+        </Modal>
+      ) : null}
+    </StaffShell>
   );
 }

@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { sb } from '../../lib/supabase';
 import LinkBox from '../LinkBox';
-import Check from '../Check';
 import { useI18n } from '../../lib/i18n';
 import { EVAL_ORDER } from '../../lib/scoring';
 
@@ -11,7 +10,7 @@ export default function SettingsTab({ assessment, link, onAction, onUpdate, onCr
   const [type, setType] = useState('followup');
   const st = assessment?.status;
   return (
-    <div className="settings">
+    <div className="settings sx-stack">
       {assessment ? (
         <>
           <section className="card">
@@ -30,11 +29,6 @@ export default function SettingsTab({ assessment, link, onAction, onUpdate, onCr
             {st === 'locked'
               ? <button className="btn ok" onClick={() => onUpdate({ status: assessment.submitted_at ? 'submitted' : 'in_progress', locked_at: null })}>{t('subject.unlock')}</button>
               : <button className="btn warn" onClick={() => window.confirm(t('subject.lock_confirm')) && onUpdate({ status: 'locked', locked_at: new Date().toISOString() })}>{t('subject.lock')}</button>}
-          </section>
-          <section className="card">
-            <h2>{t('settings.share_title')}</h2>
-            <p className="muted small">{t('settings.share_desc')}</p>
-            <Check checked={assessment.notes_shared} onChange={v => onUpdate({ notes_shared: v })} label={t('subject.share_notes')} />
           </section>
         </>
       ) : <p className="empty-inline">{t('subject.no_assessment')}</p>}

@@ -47,43 +47,41 @@ export default function PlanEditor({ assessment, bank, answers, onStatus }) {
 
   return (
     <>
-      <div className="toolbar wrap">
-        <label className="inline">{t('plan.status')}
+      <div className="sx-tools" role="group" aria-label={t('plan.export_title')}>
+        <label className="sx-toolfield">{t('plan.status')}
           <select value={plan.status} onChange={e => setStatus(e.target.value)}>
             {['draft', 'validated', 'shared'].map(s => <option key={s} value={s}>{t(`plan.status_${s}`)}</option>)}
           </select>
         </label>
+        {state ? <span className="sx-help">{t(`save.${state}`)}</span> : null}
         <span className="grow" />
-        <div className="exportbar" role="group" aria-label={t('plan.export_title')}>
-          <label className="exportlang">{t('plan.doc_lang')}
-            <select value={docLang} onChange={e => setDocLang(e.target.value)}>
-              <option value="fr">{t('plan.lang_fr')}</option><option value="en">{t('plan.lang_en')}</option>
-            </select>
-          </label>
-          <a className="btn" href={`/staff/plan/${assessment.id}?lang=${docLang}&format=pdf`} target="_blank" rel="noreferrer" data-tour="plan-pdf"><Icon name="download" size={15} />{t('plan.dl_pdf')}</a>
-          <a className="btn" href={`/staff/plan/${assessment.id}?lang=${docLang}&format=docx`} target="_blank" rel="noreferrer" data-tour="plan-word"><Icon name="download" size={15} />{t('plan.dl_word')}</a>
-        </div>
-        {state ? <span className="muted small">{t(`save.${state}`)}</span> : null}
+        <label className="sx-toolfield">{t('plan.doc_lang')}
+          <select value={docLang} onChange={e => setDocLang(e.target.value)}>
+            <option value="fr">{t('plan.lang_fr')}</option><option value="en">{t('plan.lang_en')}</option>
+          </select>
+        </label>
+        <a className="btn" href={`/staff/plan/${assessment.id}?lang=${docLang}&format=pdf`} target="_blank" rel="noreferrer" data-tour="plan-pdf" title={t('plan.dl_pdf')} aria-label={t('plan.dl_pdf')}><Icon name="download" size={15} />PDF</a>
+        <a className="btn" href={`/staff/plan/${assessment.id}?lang=${docLang}&format=docx`} target="_blank" rel="noreferrer" data-tour="plan-word" title={t('plan.dl_word')} aria-label={t('plan.dl_word')}><Icon name="download" size={15} />Word</a>
       </div>
 
       {plan.status === 'draft' && rows.length && (noDue || noOwner) ? (
-        <div className="callout plan-warn">
-          <Icon name="bulb" size={18} />
-          <span>{[noDue ? t('plan.warn_no_due', { n: noDue }) : '', noOwner ? t('plan.warn_no_owner', { n: noOwner }) : ''].filter(Boolean).join(', ')}</span>
-          <a className="link small" href={sessionHref}>{t('plan.complete_in_session')}</a>
-        </div>
+        <p className="sx-help sx-warnline">
+          {[noDue ? t('plan.warn_no_due', { n: noDue }) : '', noOwner ? t('plan.warn_no_owner', { n: noOwner }) : ''].filter(Boolean).join(', ')} · <a className="sx-link" href={sessionHref}>{t('plan.complete_in_session')}</a>
+        </p>
       ) : null}
 
-      <section className="card pcal">
-        <h2>{t('planx.calendar_title')}</h2>
-        {cal.svg ? <div dangerouslySetInnerHTML={{ __html: cal.svg }} /> : <p className="empty-inline">{t('planx.no_dates')}</p>}
-        <p className="muted small">{cal.svg && noDue ? t('planx.undated', { n: noDue }) : t('planx.cal_hint')}</p>
-      </section>
+      {rows.length ? (
+        <section className="card pcal">
+          <h2>{t('planx.calendar_title')}</h2>
+          {cal.svg ? <div dangerouslySetInnerHTML={{ __html: cal.svg }} /> : <p className="sx-help">{t('planx.no_dates')}</p>}
+          <p className="sx-help">{cal.svg && noDue ? t('planx.undated', { n: noDue }) : t('planx.cal_hint')}</p>
+        </section>
+      ) : null}
 
       {rows.length === 0 ? (
-        <div className="empty-inline">{t('plan.empty')}<br /><a className="btn small" href={sessionHref}>{t('plan.edit_in_session')}</a></div>
+        <p className="empty-inline">{t('plan.empty')}<a className="btn small" href={sessionHref}>{t('plan.edit_in_session')}</a></p>
       ) : (
-        <table className="table plantable">
+        <div className="card flush"><div className="scroll"><table className="table plantable">
           <thead><tr><th>#</th><th>{t('plan.question')}</th><th>{t('plan.action')}</th><th>{t('plan.owner')}</th><th>{t('plan.due')}</th><th /></tr></thead>
           <tbody>
             {numbered.map(({ q, a, dueRaw, n }) => (
@@ -97,7 +95,7 @@ export default function PlanEditor({ assessment, bank, answers, onStatus }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div></div>
       )}
 
       {noAction.length ? (
