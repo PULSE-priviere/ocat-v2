@@ -16,9 +16,10 @@ import appConfig from '../../app.config';
 
 const ICONS = { overview: 'overview', home: 'home', cohort: 'users', analytics: 'chart', needs: 'target', sections: 'layers', team: 'user', settings: 'settings', projects: 'grid', admin: 'shield' };
 
-// Rubriques visibles d'un projet : un coach voit Cohorte et Besoins ; owner et administrateur voient tout
-export function projectTabs(owner) {
-  return ['overview', 'cohort', ...(owner ? ['analytics'] : []), 'needs', ...(owner ? ['sections', 'team', 'settings'] : [])];
+// Rubriques visibles d'un projet : un coach voit Cohorte et Besoins ; le suivi-évaluation y ajoute Analytics (lecture seule) ;
+// owner et administrateur voient tout
+export function projectTabs(owner, viewer = false) {
+  return ['overview', 'cohort', ...(owner || viewer ? ['analytics'] : []), 'needs', ...(owner ? ['sections', 'team', 'settings'] : [])];
 }
 
 function Logo() {
@@ -43,7 +44,7 @@ export default function StaffShell({ staff, project, active, crumbs = [], title,
   const link = k => (k === 'home' ? '/staff' : k === 'projects' ? (coachHome ? '/staff?tab=projects' : '/staff') : k === 'admin' ? '/staff?tab=admin' : `/staff?p=${project.id}&tab=${k}`);
   const groups = [];
   if (project) {
-    const tabs = projectTabs(owner);
+    const tabs = projectTabs(owner, staff.isViewer(project.id));
     groups.push(tabs.filter(k => ['overview', 'cohort', 'analytics', 'needs'].includes(k)));
     groups.push(tabs.filter(k => ['sections', 'team', 'settings'].includes(k)));
   }

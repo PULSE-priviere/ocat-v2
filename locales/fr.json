@@ -244,7 +244,8 @@
  "role": {
   "owner": "Owner de projet",
   "coach": "Coach",
-  "admin": "Administrateur"
+  "admin": "Administrateur",
+  "viewer": "Suivi-évaluation"
  },
  "cohort": {
   "coach_hint": "Compte qui voit cette fiche dans l'application. Peut rester vide.",
@@ -268,7 +269,8 @@
   "empty_coach": "Aucune organisation ne vous est affectée pour l'instant. Partagez votre lien de coach, ou demandez à un owner du projet de vous en affecter.",
   "col_stage": "Étape",
   "only_yours": "Vous ne voyez que les organisations qui vous sont affectées.",
-  "none_in_filter": "Aucune organisation à cette étape."
+  "none_in_filter": "Aucune organisation à cette étape.",
+  "read_only": "Lecture seule (suivi-évaluation) : les e-mails et contacts des organisations ne sont pas affichés."
  },
  "needs": {
   "title": "Besoins agrégés",
@@ -299,7 +301,10 @@
   "resend": "Renvoyer l'invitation",
   "resent": "Invitation renvoyée par e-mail. Si la personne ne la voit pas, elle doit regarder dans ses indésirables (spam).",
   "mail_failed": "Le compte est prêt, mais l'e-mail n'a pas pu être envoyé. Réessayez avec « Renvoyer l'invitation », ou vérifiez l'envoi dans Administration > E-mails.",
-  "invite_failed": "Le compte est prêt, mais le lien d'invitation n'a pas pu être créé : la base de données n'est pas à jour (migration 0010_staff_invites.sql). Prévenez l'administrateur ; voir Administration > E-mails."
+  "invite_failed": "Le compte est prêt, mais le lien d'invitation n'a pas pu être créé : la base de données n'est pas à jour (migration 0010_staff_invites.sql). Prévenez l'administrateur ; voir Administration > E-mails.",
+  "role_owner_hint": "supervise et valide : toute la cohorte, l’équipe, les réglages et les exports.",
+  "role_coach_hint": "accompagne ses organisations : diagnostics, notes, plans et séances, uniquement pour les organisations qui lui sont affectées.",
+  "role_viewer_hint": "lecture seule : cohorte, besoins et analytics agrégés, sans e-mail ni contact, sans notes ni plans."
  },
  "project": {
   "public_link": "Lien public du projet",
@@ -1287,7 +1292,9 @@
   "cta_questionnaire_d": "Sections et questions du projet",
   "cta_team": "Gérer l'équipe",
   "cta_team_d": "Owners, coachs et invitations",
-  "cta_settings_d": "Lien public, formulaire, journal"
+  "cta_settings_d": "Lien public, formulaire, journal",
+  "make_viewer": "Donner le rôle suivi-évaluation",
+  "remove_viewer": "Retirer le rôle suivi-évaluation"
  },
  "jr": {
   "the_org": "L'organisation",
@@ -1327,5 +1334,13 @@
   "session_update": "a mis à jour une séance de {org}",
   "need_update": "a mis à jour le suivi d'un besoin de {org}",
   "generic": "a modifié « {field} » ({what}) de {org}"
+ },
+ "followup": {
+  "title": "Lien de suivi",
+  "help": "Vue Airtable filtrée de ce projet (les scores y sont synchronisés). Le lien apparaît dans la vue d’ensemble pour l’équipe et le suivi-évaluation. Partagez une vue sans e-mail ni contact.",
+  "label": "Adresse de la vue (https)",
+  "bad": "L’adresse doit commencer par https://",
+  "open": "Lien de suivi",
+  "open_d": "Ouvrir la vue Airtable du projet"
  }
 }

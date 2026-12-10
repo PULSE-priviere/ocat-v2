@@ -5,7 +5,7 @@ import { useI18n, pick } from '../../lib/i18n';
 import { safeStr } from '../../lib/safe';
 import { downloadCsv } from '../../lib/csv';
 
-export default function Needs({ project, cohort, needs }) {
+export default function Needs({ project, cohort, needs, readOnly = false }) {
   const { t, lang } = useI18n();
   const maxN = Math.max(1, ...needs.agg.map(a => a.subjects.length));
   const exportCsv = () => downloadCsv(`besoins-${project.name}.csv`, [
@@ -32,7 +32,7 @@ export default function Needs({ project, cohort, needs }) {
               <tr key={a.need.id}>
                 <td><b>{safeStr(a.need.label)}</b></td>
                 <td className="nt-count"><span className="nt-bar"><span style={{ width: `${(a.subjects.length / maxN) * 100}%` }} /></span><b>{a.subjects.length}</b></td>
-                <td><div className="chips">{a.subjects.map(s => <Link key={s.id} className="chiplink" href={`/staff/subject/${s.id}`}>{safeStr(s.name)}</Link>)}</div></td>
+                <td><div className="chips">{a.subjects.map(s => readOnly ? <span key={s.id} className="chip">{safeStr(s.name)}</span> : <Link key={s.id} className="chiplink" href={`/staff/subject/${s.id}`}>{safeStr(s.name)}</Link>)}</div></td>
               </tr>
             ))}</tbody>
           </table>

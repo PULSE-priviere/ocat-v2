@@ -82,6 +82,32 @@ function OrgTypesField({ value, onSave }) {
   );
 }
 
+// Lien de suivi : vue Airtable filtrée du projet, ouverte depuis la vue d'ensemble par l'équipe et le suivi-évaluation.
+// https uniquement (aussi vérifié en base, migration 0021).
+function FollowupLink({ value, onSave }) {
+  const { t } = useI18n();
+  const [v, setV] = useState(value);
+  const [state, setState] = useState('');
+  useEffect(() => setV(value), [value]);
+  const save = async e => {
+    e.preventDefault();
+    const url = v.trim();
+    if (url && !/^https:\/\/\S+$/.test(url)) return setState('bad');
+    try { await onSave(url); setState('ok'); } catch { setState('err'); }
+  };
+  return (
+    <section id="lien-suivi" className="card sx-stack">
+      <h2>{t('followup.title')}</h2>
+      <p className="sx-help">{t('followup.help')}</p>
+      <form className="form row" onSubmit={save}>
+        <label>{t('followup.label')}<input type="url" inputMode="url" placeholder="https://airtable.com/…" value={v} onChange={e => { setV(e.target.value); setState(''); }} /></label>
+        <div><button className="btn">{t('common.save')}</button></div>
+      </form>
+      {state === 'bad' ? <p className="error">{t('followup.bad')}</p> : state === 'err' ? <p className="error">{t('errors.server_error')}</p> : state === 'ok' ? <p className="ok">{t('save.saved')}</p> : null}
+    </section>
+  );
+}
+
 export default function ProjectSettings({ project, staff, cohort, needs, reload, reloadCohort }) {
   const { t } = useI18n();
   const [p, setP] = useState(project);
@@ -113,7 +139,7 @@ export default function ProjectSettings({ project, staff, cohort, needs, reload,
   const url = `${origin}/p/${p.public_slug}`;
   const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {} };
   const dupCount = findDuplicates(cohort.rows.map(r => r.subject)).length;
-  const NAV = [['lien', t('project.public_link')], ['formulaire', t('ux.entry_form')], ['besoins', t('ux.needs_goal')], ['suivi', t('mex.title')], ['journal', t('journal.title')], ['doublons', t('ux.duplicates')]];
+  const NAV = [['lien', t('project.public_link')], ['formulaire', t('ux.entry_form')], ['besoins', t('ux.needs_goal')], ['suivi', t('mex.title')], ['lien-suivi', t('followup.title')], ['journal', t('journal.title')], ['doublons', t('ux.duplicates')]];
 
   return (
     <>
@@ -187,6 +213,8 @@ export default function ProjectSettings({ project, staff, cohort, needs, reload,
           </section>
 
           <div id="suivi"><ScoresExport project={project} quiet /></div>
+
+          <FollowupLink value={p.followup_url || ''} onSave={v => update({ followup_url: v || null })} />
 
           <section id="journal" className="card">
             <div className="sx-cardhead"><h2>{t('journal.title')}</h2><span className="grow" /><Link className="sx-link" href={`/staff?p=${project.id}&tab=settings&view=journal`}>{t('ux.see_all')}</Link></div>

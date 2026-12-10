@@ -52,8 +52,8 @@ const actions = {
     const first = String(body.firstName || '').trim(), last = String(body.lastName || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
     if (!isEmail(email)) return [400, 'invalid_form'];
-    // Rôles demandés dans le projet : owner et/ou coach (jamais administrateur ici)
-    const roles = [...new Set((Array.isArray(body.roles) ? body.roles : [body.role]).filter(r => ['owner', 'coach'].includes(r)))];
+    // Rôles demandés dans le projet : owner, coach et/ou suivi-évaluation (jamais administrateur ici)
+    const roles = [...new Set((Array.isArray(body.roles) ? body.roles : [body.role]).filter(r => ['owner', 'coach', 'viewer'].includes(r)))];
     if (makeAdmin && !(await rpc(db, 'is_admin'))) return [403, 'forbidden'];
     if (projectId) {
       if (!roles.length) return [400, 'invalid_form'];
@@ -278,11 +278,11 @@ const actions = {
     try { return await testAirtable(cfg); } catch (e) { return [502, airtableCode(e), e.message]; }
   },
 
-  // Analytics : toutes les données de l'onglet en un appel (owner du projet ou administrateur).
-  // La fonction SQL vérifie elle-même is_owner ; les questions viennent de la banque (lib/bank.js) pour appliquer isScored.
+  // Analytics : toutes les données de l'onglet en un appel (owner du projet, suivi-évaluation ou administrateur).
+  // Client RLS de l'appelant ; la fonction SQL vérifie elle-même is_owner ou is_viewer ; les questions viennent de la banque (lib/bank.js) pour appliquer isScored.
   async analytics({ db, body }) {
     const projectId = String(body.projectId || '');
-    if (!(await rpc(db, 'is_owner', { p: projectId }))) return [403, 'forbidden'];
+    if (!(await rpc(db, 'is_owner', { p: projectId })) && !(await rpc(db, 'is_viewer', { p: projectId }))) return [403, 'forbidden'];
     const { data: p } = await db.from('projects').select('id, framework_id').eq('id', projectId).maybeSingle();
     if (!p) return [404, 'not_found'];
     const [bank, { data, error }] = await Promise.all([

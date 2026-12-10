@@ -21,14 +21,19 @@ function Info({ icon, label, children }) {
   );
 }
 
-function Tile({ href, onClick, icon, title, text, tour }) {
+// Lien de suivi : https uniquement (aussi vérifié en base)
+const safeUrl = u => (typeof u === 'string' && /^https:\/\/\S+$/.test(u) ? u : null);
+
+function Tile({ href, onClick, icon, title, text, tour, external = false }) {
   const body = <><span className="sx-tile-ic"><Icon name={icon} size={18} /></span><span className="sx-tile-t">{title}</span><span className="sx-tile-d">{text}</span><span className="sx-tile-go" aria-hidden="true">→</span></>;
   return onClick
     ? <button type="button" className="sx-tile" onClick={onClick}>{body}</button>
+    : external ? <a className="sx-tile" href={href} target="_blank" rel="noopener noreferrer">{body}</a>
     : <Link className="sx-tile" href={href} data-tour={tour}>{body}</Link>;
 }
 
-export default function ProjectOverview({ project, staff, cohort, members, needs, owner }) {
+// Suivi-évaluation (viewer) : chiffres agrégés et lien de suivi, sans noms d'équipe ni recherche d'organisations
+export default function ProjectOverview({ project, staff, cohort, members, needs, owner, viewer = false }) {
   const { t, lang } = useI18n();
   const [origin, setOrigin] = useState('');
   const [copied, setCopied] = useState(false);
@@ -67,14 +72,17 @@ export default function ProjectOverview({ project, staff, cohort, members, needs
           <Info icon="users" label={t('staff.kpi_osc')}>{n}{noCoach && owner ? <span className="sx-info-s"> · {t('ux.ov_nocoach', { n: noCoach })}</span> : null}</Info>
           <Info icon="clipboard" label={t('staff.kpi_submitted')}>{submitted} / {n}<span className="sx-info-s"> · {avg} %</span></Info>
           <Info icon="check" label={t('ux.ov_sessions')}>{sessionsDone}{project.sessions_target ? <span className="sx-info-s"> / {project.sessions_target}</span> : null}</Info>
-          <Info icon="shield" label={t('staff.owners')}><span className="sx-ellipsis" title={owners.join(', ')}>{owners.join(', ') || '—'}</span></Info>
-          <Info icon="user" label={t('staff.coaches')}><span className="sx-ellipsis" title={coaches.join(', ')}>{coaches.length ? coaches.join(', ') : '—'}</span></Info>
+          {viewer ? null : <>
+            <Info icon="shield" label={t('staff.owners')}><span className="sx-ellipsis" title={owners.join(', ')}>{owners.join(', ') || '—'}</span></Info>
+            <Info icon="user" label={t('staff.coaches')}><span className="sx-ellipsis" title={coaches.join(', ')}>{coaches.length ? coaches.join(', ') : '—'}</span></Info>
+          </>}
         </div>
         <div className="sx-tilegrid">
           <Tile href={`${base}cohort`} icon="users" title={t('ux.cta_cohort')} text={t('ux.cta_cohort_d')} tour="side-cohort" />
-          <Tile onClick={() => window.dispatchEvent(new CustomEvent('ocat:search'))} icon="search" title={t('ux.cta_search')} text={t('ux.cta_search_d')} />
-          {owner ? <Tile href={`${base}analytics`} icon="chart" title={t('staff.tab_analytics')} text={t('ux.cta_analytics_d')} /> : null}
+          {viewer ? null : <Tile onClick={() => window.dispatchEvent(new CustomEvent('ocat:search'))} icon="search" title={t('ux.cta_search')} text={t('ux.cta_search_d')} />}
+          {owner || viewer ? <Tile href={`${base}analytics`} icon="chart" title={t('staff.tab_analytics')} text={t('ux.cta_analytics_d')} /> : null}
           <Tile href={`${base}needs`} icon="target" title={t('ux.cta_needs')} text={t('ux.cta_needs_d')} />
+          {safeUrl(project.followup_url) ? <Tile href={safeUrl(project.followup_url)} external icon="link" title={t('followup.open')} text={t('followup.open_d')} /> : null}
           {owner ? <Tile href={`${base}sections`} icon="layers" title={t('ux.cta_questionnaire')} text={t('ux.cta_questionnaire_d')} /> : null}
           {owner ? <Tile href={`${base}team`} icon="user" title={t('ux.cta_team')} text={t('ux.cta_team_d')} /> : null}
           {owner ? <Tile href={`${base}settings`} icon="settings" title={t('staff.tab_settings')} text={t('ux.cta_settings_d')} /> : null}
@@ -89,7 +97,7 @@ export default function ProjectOverview({ project, staff, cohort, members, needs
       <div className="sx-ovcards">
         <section className="card">
           <div className="sx-cardhead"><h2>{t('ux.ov_stages')}</h2><span className="grow" /><Link className="sx-link" href={`${base}cohort`}>{t('ux.see_all')}</Link></div>
-          {n === 0 ? <p className="sx-help">{t(owner ? 'cohort.empty' : 'cohort.empty_coach')}</p> : (
+          {n === 0 ? <p className="sx-help">{t(owner || viewer ? 'cohort.empty' : 'cohort.empty_coach')}</p> : (
             <div className="sx-bars">
               {byStage.map(({ s, c }) => (
                 <div key={s} className="sx-barrow">

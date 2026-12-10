@@ -7,12 +7,14 @@ insert into auth.users(id, email) values
  ('00000000-0000-0000-0000-00000000000a','admin@test'),
  ('00000000-0000-0000-0000-00000000000b','owner@test'),
  ('00000000-0000-0000-0000-00000000000c','coach1@test'),
- ('00000000-0000-0000-0000-00000000000d','coach2@test');
+ ('00000000-0000-0000-0000-00000000000d','coach2@test'),
+ ('00000000-0000-0000-0000-00000000000e','suivi@test');
 insert into profiles(id, email, is_admin) values
  ('00000000-0000-0000-0000-00000000000a','admin@test', true),
  ('00000000-0000-0000-0000-00000000000b','owner@test', false),
  ('00000000-0000-0000-0000-00000000000c','coach1@test', false),
- ('00000000-0000-0000-0000-00000000000d','coach2@test', false);
+ ('00000000-0000-0000-0000-00000000000d','coach2@test', false),
+ ('00000000-0000-0000-0000-00000000000e','suivi@test', false);
 insert into frameworks(id, key, name) values ('10000000-0000-0000-0000-000000000001','test_fw','Test');
 insert into sections(id, framework_id, num, name_fr, name_en) values
  ('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',1,'S1','S1');
@@ -241,6 +243,130 @@ exception when others then insert into results values ('need_status refuse un be
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
 insert into results select 'owner lit les séances de son projet',
   (select count(*) from coaching_sessions where assessment_id = '60000000-0000-0000-0000-000000000001') >= 1;
+
+-- ── Suivi-évaluation (viewer) : lecture seule, par viewer_load et analytics_rows uniquement ──
+-- État ici : coach2 (d) est owner et coach de P1 ; coach1 (c) a été révoqué. L'administrateur ajoute le suivi-évaluation (e) et remet coach1.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true);
+insert into memberships(user_id, project_id, role) values
+ ('00000000-0000-0000-0000-00000000000e','40000000-0000-0000-0000-000000000001','viewer'),
+ ('00000000-0000-0000-0000-00000000000c','40000000-0000-0000-0000-000000000001','coach');
+insert into action_plans(assessment_id, status) values ('60000000-0000-0000-0000-000000000001','draft');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', true);
+insert into results select 'suivi : voit son projet, pas P2', (select count(*) from projects) = 1 and (select count(*) from projects where name = 'P2') = 0;
+insert into results select 'suivi : aucune ligne d''organisation en direct (e-mails)', (select count(*) from subjects) = 0;
+insert into results select 'suivi : aucune évaluation en direct (jetons de liens)', (select count(*) from assessments) = 0;
+insert into results select 'suivi : aucune réponse en direct (notes de coach)', (select count(*) from answers) = 0;
+insert into results select 'suivi : aucun plan', (select count(*) from action_plans) = 0;
+insert into results select 'suivi : aucune séance', (select count(*) from coaching_sessions) = 0;
+insert into results select 'suivi : aucun statut de besoin', (select count(*) from need_status) = 0;
+insert into results select 'suivi : pas de journal', (select count(*) from audit_log) = 0;
+insert into results select 'suivi : ne voit que son propre rôle dans l''équipe', (select count(*) from memberships) = 1;
+insert into results select 'suivi : ne lit que son propre profil', (select count(*) from profiles) = 1;
+insert into results select 'suivi : lit les besoins de son projet', (select count(*) from needs) = 1;
+insert into results select 'viewer_load : 2 organisations, 2 réponses',
+  jsonb_array_length(viewer_load('40000000-0000-0000-0000-000000000001')->'subjects') = 2
+  and jsonb_array_length(viewer_load('40000000-0000-0000-0000-000000000001')->'answers') = 2;
+insert into results select 'viewer_load : ni e-mail ni contact des organisations',
+  not exists (select 1 from jsonb_array_elements(viewer_load('40000000-0000-0000-0000-000000000001')->'subjects') x
+              where x ? 'email' or x ? 'contact_first_name' or x ? 'contact_last_name' or (x->'coach') ? 'email');
+insert into results select 'viewer_load : ni jeton ni note',
+  viewer_load('40000000-0000-0000-0000-000000000001')::text !~ '(token|coach_notes|coach_action|"note)';
+do $$ begin
+  perform viewer_load('40000000-0000-0000-0000-000000000002');
+  insert into results values ('viewer_load : forbidden sur un autre projet', false);
+exception when others then insert into results values ('viewer_load : forbidden sur un autre projet', sqlerrm = 'forbidden'); end $$;
+do $$ begin
+  perform analytics_rows('40000000-0000-0000-0000-000000000001', null, true);
+  insert into results values ('analytics_rows : le suivi lit son projet', true);
+exception when others then insert into results values ('analytics_rows : le suivi lit son projet', false); end $$;
+insert into results select 'analytics_rows : aucun e-mail renvoyé au suivi',
+  analytics_rows('40000000-0000-0000-0000-000000000001', null, true)::text !~* '@test';
+do $$ begin
+  perform analytics_rows('40000000-0000-0000-0000-000000000002', null, true);
+  insert into results values ('analytics_rows : forbidden sur un autre projet', false);
+exception when others then insert into results values ('analytics_rows : forbidden sur un autre projet', sqlerrm = 'forbidden'); end $$;
+-- Écritures : toutes refusées
+do $$ begin
+  insert into needs(project_id, label) values ('40000000-0000-0000-0000-000000000001','par le suivi');
+  insert into results values ('suivi : ne peut pas ajouter de besoin', false);
+exception when others then insert into results values ('suivi : ne peut pas ajouter de besoin', true); end $$;
+do $$ declare n int; begin
+  update needs set label = 'x' where project_id = '40000000-0000-0000-0000-000000000001'; get diagnostics n = row_count;
+  insert into results values ('suivi : ne peut pas modifier un besoin', n = 0);
+end $$;
+do $$ declare n int; begin
+  update subjects set name = 'x'; get diagnostics n = row_count;
+  insert into results values ('suivi : ne peut pas modifier une organisation', n = 0);
+end $$;
+do $$ declare n int; begin
+  update answers set code = '1'; get diagnostics n = row_count;
+  insert into results values ('suivi : ne peut pas modifier une réponse', n = 0);
+end $$;
+do $$ begin
+  insert into assessments(subject_id) values ('50000000-0000-0000-0000-000000000001');
+  insert into results values ('suivi : ne peut pas créer d''évaluation', false);
+exception when others then insert into results values ('suivi : ne peut pas créer d''évaluation', true); end $$;
+do $$ begin
+  insert into coaching_sessions(assessment_id, notes) values ('60000000-0000-0000-0000-000000000001','n');
+  insert into results values ('suivi : ne peut pas écrire de séance', false);
+exception when others then insert into results values ('suivi : ne peut pas écrire de séance', true); end $$;
+do $$ begin
+  insert into subjects(project_id, name, email) values ('40000000-0000-0000-0000-000000000001','X','x@test');
+  insert into results values ('suivi : ne peut pas créer d''organisation', false);
+exception when others then insert into results values ('suivi : ne peut pas créer d''organisation', true); end $$;
+do $$ declare n int; begin
+  update projects set followup_url = 'https://airtable.com/x'; get diagnostics n = row_count;
+  insert into results values ('suivi : ne peut pas modifier le projet ni le lien de suivi', n = 0);
+end $$;
+do $$ begin
+  insert into memberships(user_id, project_id, role) values ('00000000-0000-0000-0000-00000000000e','40000000-0000-0000-0000-000000000001','owner');
+  insert into results values ('suivi : ne peut pas se donner le rôle owner', false);
+exception when others then insert into results values ('suivi : ne peut pas se donner le rôle owner', true); end $$;
+do $$ declare n int; begin
+  delete from memberships where user_id <> '00000000-0000-0000-0000-00000000000e'; get diagnostics n = row_count;
+  insert into results values ('suivi : ne peut retirer personne de l''équipe', n = 0);
+end $$;
+
+-- Le coach garde exactement ses droits : ses organisations seulement, ajout de besoin, pas de viewer_load
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', true);
+insert into results select 'coach : toujours uniquement ses organisations', (select count(*) from subjects) = 1;
+insert into results select 'coach : voit l''équipe (suivi compris)', (select count(*) from memberships where project_id = '40000000-0000-0000-0000-000000000001') = 4;
+do $$ begin
+  insert into needs(project_id, label) values ('40000000-0000-0000-0000-000000000001','par le coach');
+  insert into results values ('coach : ajoute toujours un besoin', true);
+exception when others then insert into results values ('coach : ajoute toujours un besoin', false); end $$;
+do $$ begin
+  perform viewer_load('40000000-0000-0000-0000-000000000001');
+  insert into results values ('viewer_load : forbidden pour un coach', false);
+exception when others then insert into results values ('viewer_load : forbidden pour un coach', sqlerrm = 'forbidden'); end $$;
+
+-- L'owner attribue le rôle et renseigne le lien de suivi (https uniquement)
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', true);
+do $$ begin
+  insert into memberships(user_id, project_id, role) values ('00000000-0000-0000-0000-00000000000b','40000000-0000-0000-0000-000000000001','viewer');
+  insert into results values ('owner attribue le rôle suivi-évaluation', true);
+exception when others then insert into results values ('owner attribue le rôle suivi-évaluation', false); end $$;
+do $$ declare n int; begin
+  update projects set followup_url = 'https://airtable.com/appX/shrY' where id = '40000000-0000-0000-0000-000000000001'; get diagnostics n = row_count;
+  insert into results values ('owner renseigne le lien de suivi', n = 1);
+end $$;
+do $$ begin
+  update projects set followup_url = 'javascript:alert(1)' where id = '40000000-0000-0000-0000-000000000001';
+  insert into results values ('lien de suivi : refuse tout sauf https', false);
+exception when others then insert into results values ('lien de suivi : refuse tout sauf https', true); end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', true);
+insert into results select 'suivi : lit le lien de suivi', (select followup_url from projects) = 'https://airtable.com/appX/shrY';
+
+-- Révocation : immédiate
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', true);
+delete from memberships where user_id = '00000000-0000-0000-0000-00000000000e';
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', true);
+insert into results select 'suivi révoqué : ne voit plus le projet', (select count(*) from projects) = 0;
+do $$ begin
+  perform viewer_load('40000000-0000-0000-0000-000000000001');
+  insert into results values ('suivi révoqué : viewer_load forbidden', false);
+exception when others then insert into results values ('suivi révoqué : viewer_load forbidden', sqlerrm = 'forbidden'); end $$;
 
 reset role;
 select test, case when ok then 'OK' else 'ÉCHEC' end as result from results;

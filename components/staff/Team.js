@@ -18,11 +18,14 @@ function group(members) {
   return Object.values(by).sort((a, b) => (b.roles.has('owner') - a.roles.has('owner')) || fullName(a.profile).localeCompare(fullName(b.profile)));
 }
 
+// Rôles d'un projet, dans l'ordre d'affichage (jamais administrateur : réservé à l'administration)
+const ROLES = ['owner', 'coach', 'viewer'];
+
 export default function Team({ project, members, owner, isAdmin, reload, embedded = false, title }) {
   const { t, lang } = useI18n();
   const people = group(members);
   const ownersCount = people.filter(p => p.roles.has('owner')).length;
-  const [inv, setInv] = useState({ email: '', firstName: '', lastName: '', owner: false, coach: true });
+  const [inv, setInv] = useState({ email: '', firstName: '', lastName: '', owner: false, coach: true, viewer: false });
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState('');
@@ -57,16 +60,16 @@ export default function Team({ project, members, owner, isAdmin, reload, embedde
   };
   const invite = async e => {
     e.preventDefault(); setMsg('');
-    const roles = [inv.owner && 'owner', inv.coach && 'coach'].filter(Boolean);
+    const roles = ROLES.filter(k => inv[k]);
     if (!roles.length) return setMsg('team.need_role');
     setBusy(true);
-    try { const r = await staffApi('invite', { email: inv.email, firstName: inv.firstName, lastName: inv.lastName, roles, projectId: project.id, lang }); setMsg(r.mailSent === false ? (r.reason === 'invite' ? 'team.invite_failed' : 'team.mail_failed') : 'team.invited'); setInv({ email: '', firstName: '', lastName: '', owner: false, coach: true }); setInviting(false); reload(); }
+    try { const r = await staffApi('invite', { email: inv.email, firstName: inv.firstName, lastName: inv.lastName, roles, projectId: project.id, lang }); setMsg(r.mailSent === false ? (r.reason === 'invite' ? 'team.invite_failed' : 'team.mail_failed') : 'team.invited'); setInv({ email: '', firstName: '', lastName: '', owner: false, coach: true, viewer: false }); setInviting(false); reload(); }
     catch (err) { setMsg(`errors.${err.message}`); }
     setBusy(false);
   };
 
   const Box = embedded ? 'div' : 'section';
-  const roleText = p => [...p.roles].sort().reverse().map(r => t(`role.${r}`)).join(' · ');
+  const roleText = p => ROLES.filter(k => p.roles.has(k)).map(k => t(`role.${k}`)).join(' · ');
   const invitePanel = (
     <form className="form" onSubmit={invite}>
       <label>{t('entry.email')}<input type="email" required value={inv.email} onChange={e => setInv({ ...inv, email: e.target.value })} /></label>
@@ -76,8 +79,12 @@ export default function Team({ project, members, owner, isAdmin, reload, embedde
       </div>
       <div className="sx-chips">
         <span className="sx-help">{t('admin.role')}</span>
-        <label className="check"><input type="checkbox" checked={inv.coach} onChange={e => setInv({ ...inv, coach: e.target.checked })} /><span>{t('role.coach')}</span></label>
-        <label className="check"><input type="checkbox" checked={inv.owner} onChange={e => setInv({ ...inv, owner: e.target.checked })} /><span>{t('role.owner')}</span></label>
+      </div>
+      <div className="sx-stack">
+        {ROLES.map(k => (
+          <label key={k} className="check"><input type="checkbox" checked={inv[k]} onChange={e => setInv({ ...inv, [k]: e.target.checked })} />
+            <span><b>{t(`role.${k}`)}</b> <span className="sx-help">{t(`team.role_${k}_hint`)}</span></span></label>
+        ))}
       </div>
       <p className="sx-help">{t('team.role_hint')}</p>
       {msg && (msg.startsWith('errors') || msg === 'team.need_role') ? <p className="error">{t(msg)}</p> : null}
@@ -98,7 +105,7 @@ export default function Team({ project, members, owner, isAdmin, reload, embedde
             <thead><tr><th>{t('admin.person')}</th><th>{t('admin.role')}</th>{owner ? <th>{t('team.offered_col')}</th> : null}{owner ? <th /> : null}</tr></thead>
             <tbody>{people.map(p => {
               const onlyOwner = p.roles.has('owner') && ownersCount === 1 && !isAdmin;
-              const isO = p.roles.has('owner'), isC = p.roles.has('coach');
+              const isO = p.roles.has('owner'), isC = p.roles.has('coach'), isV = p.roles.has('viewer');
               return (
                 <tr key={p.id} className="sx-hoverrow">
                   <td><b className="sx-strong">{fullName(p.profile)}</b><br /><small className="sx-help">{safeStr(p.profile?.email)}</small></td>
@@ -109,6 +116,7 @@ export default function Team({ project, members, owner, isAdmin, reload, embedde
                       <MoreMenu label={`${t('ux.more_actions')} · ${fullName(p.profile)}`} items={[
                         isO ? { label: t('ux.remove_owner'), disabled: p.roles.size === 1 || onlyOwner, onClick: () => setRole(p, 'owner', false) } : { label: t('ux.make_owner'), onClick: () => setRole(p, 'owner', true) },
                         isC ? { label: t('ux.remove_coach'), disabled: p.roles.size === 1, onClick: () => setRole(p, 'coach', false) } : { label: t('ux.make_coach'), onClick: () => setRole(p, 'coach', true) },
+                        isV ? { label: t('ux.remove_viewer'), disabled: p.roles.size === 1, onClick: () => setRole(p, 'viewer', false) } : { label: t('ux.make_viewer'), onClick: () => setRole(p, 'viewer', true) },
                         isC ? { label: t(p.offered ? 'ux.unoffer' : 'ux.offer'), onClick: () => setOffered(p, !p.offered) } : null,
                         { sep: true },
                         { label: resending === p.id ? t('common.sending') : t('team.resend'), disabled: !!resending, onClick: () => resend(p) },

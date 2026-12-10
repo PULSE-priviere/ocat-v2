@@ -1,4 +1,5 @@
 // Cohorte d'un projet. Un coach ne voit que ses organisations (règle en base) ; owner et administrateur voient tout et filtrent par coach.
+// Suivi-évaluation (readOnly) : toute la cohorte en lecture seule, sans e-mail ni contact, sans fiche ni action.
 // Tableau sans aucun champ : coach et facilitateur se modifient par le menu « ⋯ » de la ligne ou au clic sur la cellule.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -130,7 +131,7 @@ function FacilitatorModal({ row, known, onSave, onClose }) {
   );
 }
 
-export default function Cohort({ project, staff, cohort, coaches, owner, reload }) {
+export default function Cohort({ project, staff, cohort, coaches, owner, readOnly = false, reload }) {
   const { t, lang } = useI18n();
   const router = useRouter();
   const [coachFilter, setCoachFilter] = useState('');
@@ -175,10 +176,11 @@ export default function Cohort({ project, staff, cohort, coaches, owner, reload 
   const submitted = all.filter(r => r.current && r.current.status !== 'in_progress').length;
   const avg = all.length ? Math.round(all.reduce((a, r) => a + r.completion, 0) / all.length) : 0;
   const href = r => `/staff/subject/${r.subject.id}?tab=${STAGE_TAB[r.stage]}`;
-  const cols = [midline && owner ? '28px' : null, 'minmax(0, 3fr)', owner ? 'minmax(0, 1.2fr)' : null, 'minmax(0, 1.2fr)', '140px', '190px', '70px', '40px'].filter(Boolean).join(' ');
+  const seeCoach = owner || readOnly;
+  const cols = [midline && owner ? '28px' : null, 'minmax(0, 3fr)', seeCoach ? 'minmax(0, 1.2fr)' : null, 'minmax(0, 1.2fr)', '140px', '190px', '70px', readOnly ? null : '40px'].filter(Boolean).join(' ');
   const coachName = id => { const c = coaches.find(x => x.id === id); return c ? fullName(c) : null; };
   const openRow = (e, r) => {
-    if (e.target.closest('a, button, input, label, .sx-pop')) return;
+    if (readOnly || e.target.closest('a, button, input, label, .sx-pop')) return;
     if (e.metaKey || e.ctrlKey) window.open(href(r), '_blank'); else router.push(href(r));
   };
 
@@ -187,7 +189,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, reload 
       <PageHeader title={t('staff.tab_cohort')}
         sub={t('ux.cohort_sub', { n: all.length, s: submitted, c: avg })}
         actions={<>
-          <SharePopover project={project} staff={staff} owner={owner} />
+          {readOnly ? null : <SharePopover project={project} staff={staff} owner={owner} />}
           {owner ? <button type="button" className="btn" aria-pressed={midline} onClick={() => setMidline(!midline)}>{t('midline.open')}</button> : null}
           {owner ? <button type="button" className="btn primary" onClick={() => { setCreated(''); setAdding(true); }}>+ {t('cohort.add_osc')}</button> : null}
         </>} />
@@ -205,7 +207,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, reload 
           </div>
           <span className="grow" />
           <SearchBox value={query} onChange={setQuery} placeholder={t('ux.search_org')} />
-          {owner ? (
+          {seeCoach ? (
             <FilterButton label={t('ux.coach')} value={coachFilter} onChange={setCoachFilter} options={[
               { value: '', label: t('cohort.all_coaches'), short: t('ux.all_m') },
               { value: 'none', label: `${t('cohort.no_coach')} (${unassigned})`, short: t('cohort.no_coach') },
@@ -221,20 +223,20 @@ export default function Cohort({ project, staff, cohort, coaches, owner, reload 
           ) : null}
         </div>
       ) : null}
-      {!owner && all.length > 0 ? <p className="sx-help" style={{ marginTop: -12 }}>{t('cohort.only_yours')}</p> : null}
+      {!owner && all.length > 0 ? <p className="sx-help" style={{ marginTop: -12 }}>{t(readOnly ? 'cohort.read_only' : 'cohort.only_yours')}</p> : null}
 
-      {rows.length === 0 ? <p className="empty-inline">{t(query.trim() ? 'search.no_result' : all.length === 0 ? (owner ? 'cohort.empty' : 'cohort.empty_coach') : 'cohort.none_in_filter')}</p> : (
+      {rows.length === 0 ? <p className="empty-inline">{t(query.trim() ? 'search.no_result' : all.length === 0 ? (owner || readOnly ? 'cohort.empty' : 'cohort.empty_coach') : 'cohort.none_in_filter')}</p> : (
         <div className="sx-table">
           <div className="sx-table-in">
             <div className="sx-tr sx-th" style={{ gridTemplateColumns: cols }}>
               {owner && midline ? <div title={t('midline.col')}>✓</div> : null}
-              <div>{t('cohort.osc')}</div>{owner ? <div title={t('cohort.coach_hint')}>{t('ux.coach')}</div> : null}<div title={t('cohort.facilitator_hint')}>{t('cohort.facilitator')}</div>
-              <div>{t('coach.col_questionnaire')}</div><div>{t('cohort.col_stage')}</div><div style={{ textAlign: 'right' }}>{t('ux.score')}</div><div />
+              <div>{t('cohort.osc')}</div>{seeCoach ? <div title={t('cohort.coach_hint')}>{t('ux.coach')}</div> : null}<div title={t('cohort.facilitator_hint')}>{t('cohort.facilitator')}</div>
+              <div>{t('coach.col_questionnaire')}</div><div>{t('cohort.col_stage')}</div><div style={{ textAlign: 'right' }}>{t('ux.score')}</div>{readOnly ? null : <div />}
             </div>
             {rows.map(r => {
               const coach = coachName(r.subject.coach_id) || (r.subject.coach_id ? '…' : null);
               return (
-                <div key={r.subject.id} className="sx-tr click" style={{ gridTemplateColumns: cols }} onClick={e => openRow(e, r)}>
+                <div key={r.subject.id} className={`sx-tr ${readOnly ? '' : 'click'}`} style={{ gridTemplateColumns: cols }} onClick={e => openRow(e, r)}>
                   {owner && midline ? (() => {
                     const st = midlineStatus(r);
                     if (st !== 'ok') return <div title={t(`midline.${st}`)} className="sx-faint">–</div>;
@@ -243,24 +245,24 @@ export default function Cohort({ project, staff, cohort, coaches, owner, reload 
                       onChange={() => setPicked(p => { const n = new Set(p); on ? n.delete(r.subject.id) : n.add(r.subject.id); return n; })} /></div>;
                   })() : null}
                   <div className="sx-cell-main">
-                    <Link data-tour="cohort-org" href={href(r)}>{safeStr(r.subject.name)}</Link>
+                    {readOnly ? <b>{safeStr(r.subject.name)}</b> : <Link data-tour="cohort-org" href={href(r)}>{safeStr(r.subject.name)}</Link>}
                     <small>{[contactName(r.subject), safeStr(r.subject.email), countryName(r.subject.country, lang)].filter(Boolean).join(' · ')}</small>
                   </div>
-                  {owner ? (
+                  {readOnly ? <div className="sx-cell-main">{coach || <span className="sx-faint">{t('cohort.no_coach')}</span>}</div> : owner ? (
                     <div className="sx-cell-main"><button type="button" className={`sx-cellbtn ${coach ? '' : 'sx-ghost'}`} title={t('ux.assign_coach')} onClick={() => setEditing({ kind: 'coach', row: r })}>{coach || t('cohort.no_coach')}</button></div>
                   ) : null}
-                  <div className="sx-cell-main"><button type="button" className={`sx-cellbtn ${r.subject.facilitator ? '' : 'sx-faint'}`} title={t('ux.set_facilitator')} onClick={() => setEditing({ kind: 'fac', row: r })}>{safeStr(r.subject.facilitator) || '—'}</button></div>
+                  {readOnly ? <div className="sx-cell-main">{safeStr(r.subject.facilitator) || <span className="sx-faint">—</span>}</div> : <div className="sx-cell-main"><button type="button" className={`sx-cellbtn ${r.subject.facilitator ? '' : 'sx-faint'}`} title={t('ux.set_facilitator')} onClick={() => setEditing({ kind: 'fac', row: r })}>{safeStr(r.subject.facilitator) || '—'}</button></div>}
                   <div className="sx-prog"><span className="track"><i style={{ width: `${r.completion}%` }} /></span><span>{r.completion}&nbsp;%</span></div>
                   <div><StageBadge stage={r.stage} date={r.current?.session_date} /></div>
                   <div className="sx-num">{safeNum(r.global) !== null ? `${r.global.toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${r.globalProvisional ? '*' : ''}` : <span className="sx-faint">—</span>}</div>
-                  <div className="more" style={{ textAlign: 'right' }}>
+                  {readOnly ? null : <div className="more" style={{ textAlign: 'right' }}>
                     <MoreMenu label={`${t('ux.more_actions')} · ${safeStr(r.subject.name)}`} items={[
                       { label: t('ux.open_record'), href: href(r) },
                       owner ? { label: t('ux.assign_coach'), onClick: () => setEditing({ kind: 'coach', row: r }) } : null,
                       { label: t('ux.set_facilitator'), onClick: () => setEditing({ kind: 'fac', row: r }) },
                       { label: t('ux.org_settings'), href: `/staff/subject/${r.subject.id}?tab=settings` },
                     ]} />
-                  </div>
+                  </div>}
                 </div>
               );
             })}

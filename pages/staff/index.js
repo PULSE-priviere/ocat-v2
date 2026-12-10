@@ -41,7 +41,8 @@ export default function Staff() {
   const projects = (staff.projects || []).filter(p => !p.archived || staff.profile?.is_admin);
   const project = pid ? projects.find(p => p.id === pid) : null;
   const owner = project ? staff.isOwner(project.id) : false;
-  const allowed = projectTabs(owner);
+  const viewer = project ? staff.isViewer(project.id) : false;
+  const allowed = projectTabs(owner, viewer);
   const coachHome = !staff.profile?.is_admin && Object.values(staff.roles || {}).some(r => r.includes('coach'));
   const cur = project ? (allowed.includes(tab) ? tab : 'overview') : (tab === 'admin' && staff.profile?.is_admin ? 'admin' : tab === 'projects' ? 'projects' : 'home');
 
@@ -63,7 +64,7 @@ export default function Staff() {
     (async () => {
       try {
         const memsQ = sb().from('memberships').select('user_id, role, offered_to_osc, profile:profiles(name, first_name, last_name, email)').eq('project_id', project.id);
-        const [cohort, { data: mems }] = await Promise.all([loadCohort(project), memsQ]);
+        const [cohort, { data: mems }] = await Promise.all([loadCohort(project, { viewer }), memsQ]);
         const next = { pid: project.id, cohort, needs: loadNeeds(project, cohort), members: mems || [] };
         cache.set(cacheKey, next);
         if (alive) { setData(next); setError(''); }
@@ -74,7 +75,10 @@ export default function Staff() {
 
   if (staff.loading) return <Loader full />;
 
-  const coaches = (data?.members || []).filter(m => m.role === 'coach').map(m => ({ id: m.user_id, ...m.profile }));
+  // Le suivi-évaluation ne lit pas l'équipe : ses coachs (nom seulement) viennent de la cohorte
+  const coaches = viewer
+    ? [...new Map((data?.cohort.rows || []).filter(r => r.subject.coach).map(r => [r.subject.coach.id, r.subject.coach])).values()]
+    : (data?.members || []).filter(m => m.role === 'coach').map(m => ({ id: m.user_id, ...m.profile }));
   const view = typeof router.query.view === 'string' ? router.query.view : '';
   const pageTitle = cur === 'admin' ? t('staff.tab_admin') : cur === 'overview' ? t('ux.tab_overview') : project ? t(`staff.tab_${cur}`) : cur === 'home' && coachHome ? t('staff.home') : t('staff.all_projects');
   const crumbs = project
@@ -102,9 +106,9 @@ export default function Staff() {
         {/* Analytics a son propre chargement (un appel) : il n'attend pas celui de la cohorte */}
         {cur === 'analytics' ? <Analytics project={project} /> : !data ? <Loader /> : (
           <>
-            {cur === 'overview' && <ProjectOverview project={project} staff={staff} cohort={data.cohort} members={data.members} needs={data.needs} owner={owner} />}
-            {cur === 'cohort' && <Cohort project={project} staff={staff} cohort={data.cohort} coaches={coaches} owner={owner} reload={reload} />}
-            {cur === 'needs' && <Needs project={project} cohort={data.cohort} needs={data.needs} />}
+            {cur === 'overview' && <ProjectOverview project={project} staff={staff} cohort={data.cohort} members={data.members} needs={data.needs} owner={owner} viewer={viewer} />}
+            {cur === 'cohort' && <Cohort project={project} staff={staff} cohort={data.cohort} coaches={coaches} owner={owner} readOnly={viewer} reload={reload} />}
+            {cur === 'needs' && <Needs project={project} cohort={data.cohort} needs={data.needs} readOnly={viewer} />}
             {cur === 'team' && <Team project={project} members={data.members} owner={owner} isAdmin={staff.profile.is_admin} reload={reload} />}
             {cur === 'settings' && view === 'journal' && <JournalAll project={project} cohort={data.cohort} />}
             {cur === 'settings' && view !== 'journal' && <ProjectSettings project={project} staff={staff} cohort={data.cohort} needs={data.needs.needs} reload={() => { staff.refresh(); reload(); }} reloadCohort={reload} />}

@@ -244,7 +244,8 @@
  "role": {
   "owner": "Project owner",
   "coach": "Coach",
-  "admin": "Administrator"
+  "admin": "Administrator",
+  "viewer": "Monitoring & evaluation"
  },
  "cohort": {
   "coach_hint": "Account that can see this record in the application. May stay empty.",
@@ -268,7 +269,8 @@
   "empty_coach": "No organisation is assigned to you yet. Share your coach link, or ask a project owner to assign some to you.",
   "col_stage": "Stage",
   "only_yours": "You only see the organisations assigned to you.",
-  "none_in_filter": "No organisation at this stage."
+  "none_in_filter": "No organisation at this stage.",
+  "read_only": "Read-only (monitoring & evaluation): organizations’ emails and contacts are not shown."
  },
  "needs": {
   "title": "Aggregated needs",
@@ -299,7 +301,10 @@
   "resend": "Resend the invitation",
   "resent": "Invitation sent again by email. If the person does not see it, they should look in their junk folder (spam).",
   "mail_failed": "The account is ready, but the email could not be sent. Try \"Resend the invitation\", or check sending in Administration > Emails.",
-  "invite_failed": "The account is ready, but the invitation link could not be created: the database is not up to date (migration 0010_staff_invites.sql). Tell the administrator; see Administration > Emails."
+  "invite_failed": "The account is ready, but the invitation link could not be created: the database is not up to date (migration 0010_staff_invites.sql). Tell the administrator; see Administration > Emails.",
+  "role_owner_hint": "supervises and validates: the whole cohort, team, settings and exports.",
+  "role_coach_hint": "supports their organizations: assessments, notes, plans and sessions, only for organizations assigned to them.",
+  "role_viewer_hint": "read-only: cohort, needs and aggregated analytics, without emails or contacts, notes or plans."
  },
  "project": {
   "public_link": "Project public link",
@@ -1287,7 +1292,9 @@
   "cta_questionnaire_d": "Project sections and questions",
   "cta_team": "Manage the team",
   "cta_team_d": "Owners, coaches and invitations",
-  "cta_settings_d": "Public link, form, log"
+  "cta_settings_d": "Public link, form, log",
+  "make_viewer": "Give the monitoring & evaluation role",
+  "remove_viewer": "Remove the monitoring & evaluation role"
  },
  "jr": {
   "the_org": "The organisation",
@@ -1327,5 +1334,13 @@
   "session_update": "updated a session of {org}",
   "need_update": "updated the follow-up of a need of {org}",
   "generic": "changed \"{field}\" ({what}) of {org}"
+ },
+ "followup": {
+  "title": "Follow-up link",
+  "help": "Filtered Airtable view of this project (scores are synced there). The link appears on the overview for the team and monitoring & evaluation. Share a view without emails or contacts.",
+  "label": "View address (https)",
+  "bad": "The address must start with https://",
+  "open": "Follow-up link",
+  "open_d": "Open the project’s Airtable view"
  }
 }
