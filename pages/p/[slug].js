@@ -45,7 +45,7 @@ export default function PublicEntry() {
     try {
       const r = await fetch('/api/public/enter', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, slug: query.slug, lang, captcha: captcha.current }),
+        body: JSON.stringify({ ...form, coachLink: typeof query.coach === 'string' ? query.coach : undefined, slug: query.slug, lang, captcha: captcha.current }),
       });
       const j = await r.json();
       if (j.error) { setError(j.error); if (window.turnstile) window.turnstile.reset(); }
@@ -122,7 +122,7 @@ export default function PublicEntry() {
                 </select>
               </label>
             </div>
-          {project.presetCoach ? <p className="presetcoach">{t('entry.coach_fixed', { name: safeStr(project.presetCoach.name) })}</p> : project.coaches?.length ? (
+          {project.presetCoach ? <p className="presetcoach">{t('entry.coach_fixed', { name: safeStr(project.presetCoach.name) })}</p> : project.staleCoach ? <p className="presetcoach">{t('entry.coach_stale')}</p> : project.coaches?.length ? (
             <label>{t('entry.coach')}
               <select value={form.coachId} onChange={e => setForm({ ...form, coachId: e.target.value })}>
                 <option value="">{t('entry.coach_none')}</option>

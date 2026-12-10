@@ -6,10 +6,11 @@ import { syncAssessmentsSafe } from '../../../lib/airtableSync';
 import { inBackground } from '../../../lib/background';
 import appConfig from '../../../app.config';
 import { orgTypesOf } from '../../../lib/orgTypes';
+import { resolveCoach } from '../../../lib/coachAssign';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return fail(res, 405, 'method');
-  const { slug, name, firstName, lastName, email, coachId, consent, lang = 'fr', captcha, country, orgType, orgSize, facilitator } = req.body || {};
+  const { slug, name, firstName, lastName, email, coachId, coachLink, consent, lang = 'fr', captcha, country, orgType, orgSize, facilitator } = req.body || {};
   const first = String(firstName || '').trim().slice(0, 100), last = String(lastName || '').trim().slice(0, 100);
   const cleanName = String(name || '').trim().slice(0, 200);
   const cleanEmail = String(email || '').trim().toLowerCase();
@@ -20,7 +21,7 @@ export default async function handler(req, res) {
   if (!(await verifyTurnstile(captcha, ip))) return fail(res, 400, 'captcha_failed');
 
   const db = admin();
-  const { data: p } = await db.from('projects').select('id, public_active, archived, countries, org_types')
+  const { data: p } = await db.from('projects').select('id, public_active, archived, countries, org_types, offer_coach_choice')
     .eq('public_slug', String(slug || '')).maybeSingle();
   if (!p || !p.public_active || p.archived) return fail(res, 404, 'link_inactive');
   // Profil de l'organisation, demandé au début du questionnaire : pays (parmi ceux du projet), type de structure (liste du projet, sinon liste par défaut), taille
@@ -42,15 +43,9 @@ export default async function handler(req, res) {
     return res.json({ status: 'exists' });
   }
 
-  // Coach choisi : seulement un coach proposé de ce projet
-  let coach = null;
-  if (coachId) {
-    const { data: m } = await db.from('memberships').select('user_id').eq('project_id', p.id)
-      .eq('user_id', coachId).eq('role', 'coach').maybeSingle();
-    coach = m ? m.user_id : null;
-  }
+  const { coach, entryCoach } = await resolveCoach(db, p, { coachLink, coachId });
   const { data: subj, error: e1 } = await db.from('subjects')
-    .insert({ project_id: p.id, name: cleanName, contact_first_name: first, contact_last_name: last, email: cleanEmail, coach_id: coach, origin: 'public', country: cc, org_type: orgType, org_size: orgSize, facilitator: cleanFacilitator }).select('id').single();
+    .insert({ project_id: p.id, name: cleanName, contact_first_name: first, contact_last_name: last, email: cleanEmail, coach_id: coach, entry_coach_id: entryCoach, origin: 'public', country: cc, org_type: orgType, org_size: orgSize, facilitator: cleanFacilitator }).select('id').single();
   if (e1) return fail(res, 500, 'server_error');
   const token = newToken();
   const { data: asm, error: e2 } = await db.from('assessments')

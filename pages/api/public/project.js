@@ -13,15 +13,17 @@ export default async function handler(req, res) {
       .eq('project_id', p.id).eq('role', 'coach').eq('offered_to_osc', true);
     coaches = (data || []).map(m => ({ id: m.user_id, name: m.profiles?.name || m.profiles?.email }));
   }
-  // Lien d'un coach (?coach=…) : l'OSC lui est rattachée d'office ; le coach doit appartenir à ce projet
-  let presetCoach = null;
+  // Lien d'un coach (?coach=…) : l'organisation lui est rattachée d'office et la liste de choix disparaît.
+  // Si la personne n'est plus coach du projet : staleCoach, l'organisation entre sans coach (l'owner le voit dans la Cohorte).
+  let presetCoach = null, staleCoach = false;
   const cid = String(req.query.coach || '');
   if (/^[0-9a-f-]{36}$/i.test(cid)) {
     const { data: m } = await db.from('memberships').select('user_id, profiles(name, first_name, last_name, email)').eq('project_id', p.id).eq('user_id', cid).eq('role', 'coach').maybeSingle();
     if (m) presetCoach = { id: m.user_id, name: [m.profiles?.first_name, m.profiles?.last_name].filter(Boolean).join(' ') || m.profiles?.name || m.profiles?.email };
+    else { staleCoach = true; coaches = []; }
   }
   // Facilitateurs déjà saisis dans CE projet : suggestions du champ « Facilitateur » (saisie libre toujours possible)
   const { data: fac } = await db.from('subjects').select('facilitator').eq('project_id', p.id).not('facilitator', 'is', null);
   const facilitators = [...new Set((fac || []).map(x => String(x.facilitator).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  res.json({ facilitators, name: p.name, welcome_fr: p.welcome_fr, welcome_en: p.welcome_en, countries: p.countries || [], org_types: p.org_types || [], coaches, presetCoach });
+  res.json({ facilitators, name: p.name, welcome_fr: p.welcome_fr, welcome_en: p.welcome_en, countries: p.countries || [], org_types: p.org_types || [], coaches, presetCoach, staleCoach });
 }
