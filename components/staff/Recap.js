@@ -23,7 +23,7 @@ export default function Recap({ bank, progress, answers, series, assessment, sav
   return (
     <>
       <NextStep stage={stage} assessment={assessment} bank={bank} answers={answers} hasWork={hasWork} onUpdate={onUpdate} goTab={goTab} completion={comp} />
-      <section className="card">
+      <section className="card" data-tour="recap-profile">
         <div className="sx-cardhead wrap">
           <h2>{t('ux.profile_by_section')}</h2>
           <span className="sx-help">{t('sheet.global')} : <b className="sx-strong">{fmt(g)}</b> · {comp} %</span>
@@ -34,8 +34,8 @@ export default function Recap({ bank, progress, answers, series, assessment, sav
             </div>
           )}
           <div className="sx-segm small" role="group" aria-label={t('ux.view')}>
-            <button type="button" aria-pressed={!radar} onClick={() => setRadar(false)}>{t('ux.view_bars')}</button>
-            <button type="button" aria-pressed={radar} onClick={() => setRadar(true)}>{t('ux.view_radar')}</button>
+            <button type="button" data-tour="recap-bars" aria-pressed={!radar} onClick={() => setRadar(false)}>{t('ux.view_bars')}</button>
+            <button type="button" data-tour="recap-radar" aria-pressed={radar} onClick={() => setRadar(true)}>{t('ux.view_radar')}</button>
           </div>
         </div>
         {radar ? (
@@ -68,7 +68,7 @@ export default function Recap({ bank, progress, answers, series, assessment, sav
       <section className="sx-acc">
         <h2>{t('ux.answers_by_section')}</h2>
         {bank.sections.filter(s => s.kind !== 'data').map(s => (
-          <details key={s.id} className="acc">
+          <details key={s.id} className="acc" data-tour="recap-section">
             <summary>{s.idx}. {pick(s, 'name', lang)}{assessment.section_deepen?.[s.num] ? <span className="tag">{t('session.deepen_badge')}</span> : null}</summary>
             <ul className="rlist">{bank.questions.filter(q => q.section_id === s.id).sort(byAnswer(answers)).map(q => (
               <li key={q.id}>

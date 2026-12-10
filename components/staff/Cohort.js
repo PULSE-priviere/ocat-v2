@@ -8,7 +8,6 @@ import { useI18n } from '../../lib/i18n';
 import { sb, staffApi } from '../../lib/supabase';
 import { safeStr, safeNum } from '../../lib/safe';
 import { fullName, contactName } from '../../lib/names';
-import { STAGE_TAB } from '../../lib/stage';
 import { StageBadge } from './StageBadge';
 import LinkBox from '../LinkBox';
 import SearchBox from '../SearchBox';
@@ -237,7 +236,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   }).filter(Boolean).join(' · ') : '';
   const waveSteps = EVAL_ORDER.filter(k => k !== 'followup' || cohort.rows.some(r => r.waves.followup));
   const avg = all.length ? Math.round(all.reduce((a, r) => a + r.completion, 0) / all.length) : 0;
-  const href = r => `/staff/subject/${r.subject.id}?tab=${STAGE_TAB[r.stage]}`;
+  const href = r => `/staff/subject/${r.subject.id}?tab=recap`; // la fiche s'ouvre toujours sur le récapitulatif
   const seeCoach = owner || readOnly;
   const selecting = owner && (midline || endline || bulk);
   const sendWave = endline ? 'endline' : 'followup';
