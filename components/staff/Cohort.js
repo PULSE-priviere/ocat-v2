@@ -19,6 +19,25 @@ import { FacilitatorSelect, useFacilitators } from './Facilitators';
 import { matches } from '../../lib/search';
 import { countryName } from '../../lib/countries';
 import MidlineSend, { midlineStatus } from './MidlineSend';
+import { EVAL_ORDER } from '../../lib/scoring';
+
+const WAVE_LABEL = { baseline: 'Baseline', followup: 'Midline', endline: 'Endline' };
+
+// Vagues de l'organisation en petites pastilles : pleine = soumise, contour = en cours ; « cur » = celle que montre la ligne
+function Waves({ row, shown }) {
+  const { t } = useI18n();
+  const list = EVAL_ORDER.filter(k => row.waves?.[k]);
+  if (!list.length) return null;
+  return (
+    <span className="sx-waves">
+      {list.map(k => {
+        const done = row.waves[k].assessment.status !== 'in_progress';
+        return <span key={k} className={`sx-wave ${done ? 'done' : ''} ${k === shown ? 'cur' : ''}`}
+          title={`${WAVE_LABEL[k]} · ${t(done ? 'cohort.wave_done' : 'cohort.wave_open', { c: row.waves[k].completion })}`}>{WAVE_LABEL[k]}</span>;
+      })}
+    </span>
+  );
+}
 
 // Groupes d'étapes du contrôle segmenté (les étapes détaillées restent visibles dans la colonne Étape)
 export const STAGE_GROUPS = {
@@ -145,6 +164,8 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [midline, setMidline] = useState(false);          // panneau d'envoi du midline (owner)
+  const [endline, setEndline] = useState(false);          // panneau d'envoi de l'endline (owner)
+  const [wave, setWave] = useState('');                    // '' = dernier diagnostic ; sinon baseline | followup | endline
   const [picked, setPicked] = useState(() => new Set());
   const [bulk, setBulk] = useState(false);                 // changement de coach en masse (owner) : démission, rééquilibrage
   const [bulkCoach, setBulkCoach] = useState('');
@@ -154,7 +175,9 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   const emptyCount = cohort.rows.filter(r => r.empty).length;
 
   // Le filtre par coach n'existe que pour les owners et l'administrateur
-  const base = cohort.rows
+  // Avec une vague choisie, chaque ligne montre ce diagnostic-là (progression, étape, score) ; sans elle, l'organisation est masquée
+  const viewRows = wave ? cohort.rows.filter(r => r.waves[wave]).map(r => ({ ...r, ...r.waves[wave], current: r.waves[wave].assessment })) : cohort.rows;
+  const base = viewRows
     .filter(r => showEmpty || !r.empty)
     .filter(r => !owner || !coachFilter || (coachFilter === 'none' ? !r.subject.coach_id : r.subject.coach_id === coachFilter))
     .filter(r => !facFilter || (facFilter === 'none' ? !r.subject.facilitator : r.subject.facilitator === facFilter))
@@ -179,7 +202,9 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   };
   const toggleMode = mode => {
     setPicked(new Set());
-    if (mode === 'bulk') { setBulk(!bulk); setMidline(false); } else { setMidline(!midline); setBulk(false); }
+    setBulk(mode === 'bulk' ? !bulk : false);
+    setMidline(mode === 'midline' ? !midline : false);
+    setEndline(mode === 'endline' ? !endline : false);
   };
   // Choix dans la liste du projet ; « aucun » efface aussi une valeur historique. La base recopie le nom.
   const setFacilitator = async (subjectId, facilitatorId) => {
@@ -201,10 +226,16 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
 
   const all = cohort.rows.filter(r => !r.empty);
   const submitted = all.filter(r => r.current && r.current.status !== 'in_progress').length;
+  // Par vague : soumis / ouverts (ex. « Baseline 29/79 · Endline 3/12 »)
+  const waveSummary = EVAL_ORDER.filter(k => all.some(r => r.waves[k])).length > 1 ? EVAL_ORDER.map(k => {
+    const has = all.filter(r => r.waves[k]);
+    return has.length ? `${WAVE_LABEL[k]} ${has.filter(r => r.waves[k].assessment.status !== 'in_progress').length}/${has.length}` : null;
+  }).filter(Boolean).join(' · ') : '';
   const avg = all.length ? Math.round(all.reduce((a, r) => a + r.completion, 0) / all.length) : 0;
   const href = r => `/staff/subject/${r.subject.id}?tab=${STAGE_TAB[r.stage]}`;
   const seeCoach = owner || readOnly;
-  const selecting = owner && (midline || bulk);
+  const selecting = owner && (midline || endline || bulk);
+  const sendWave = endline ? 'endline' : 'followup';
   const cols = [selecting ? '28px' : null, 'minmax(0, 3fr)', seeCoach ? 'minmax(0, 1.2fr)' : null, 'minmax(0, 1.2fr)', '140px', '190px', '70px', readOnly ? null : '40px'].filter(Boolean).join(' ');
   const coachName = id => { const c = coaches.find(x => x.id === id); return c ? fullName(c) : null; };
   const openRow = (e, r) => {
@@ -215,11 +246,12 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   return (
     <>
       <PageHeader title={t('staff.tab_cohort')}
-        sub={t('ux.cohort_sub', { n: all.length, s: submitted, c: avg })}
+        sub={[t('ux.cohort_sub', { n: all.length, s: submitted, c: avg }), waveSummary].filter(Boolean).join(' · ')}
         actions={<>
           {readOnly || !(owner || (staff.roles?.[project.id] || []).includes('coach')) ? null : <SharePopover project={project} staff={staff} owner={owner} />}
           {owner ? <button type="button" className="btn" aria-pressed={bulk} onClick={() => toggleMode('bulk')}>{t('cohort.bulk_open')}</button> : null}
           {owner ? <button type="button" className="btn" aria-pressed={midline} onClick={() => toggleMode('midline')}>{t('midline.open')}</button> : null}
+          {owner ? <button type="button" className="btn" aria-pressed={endline} onClick={() => toggleMode('endline')}>{t('endline.open')}</button> : null}
           {owner ? <button type="button" className="btn primary" onClick={() => { setCreated(''); setAdding(true); }}>+ {t('cohort.add_osc')}</button> : null}
         </>} />
 
@@ -242,6 +274,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
           </div>
         </section>
       ) : null}
+      {owner && endline ? <MidlineSend wave="endline" project={project} rows={cohort.rows} picked={picked} setPicked={setPicked} onClose={() => setEndline(false)} reload={reload} /> : null}
       {owner && midline ? <MidlineSend project={project} rows={cohort.rows} picked={picked} setPicked={setPicked} onClose={() => setMidline(false)} reload={reload} /> : null}
 
       {all.length > 0 ? (
@@ -254,6 +287,10 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
           </div>
           <span className="grow" />
           <SearchBox value={query} onChange={setQuery} placeholder={t('ux.search_org')} />
+          <FilterButton label={t('cohort.wave')} value={wave} onChange={setWave} options={[
+            { value: '', label: t('cohort.wave_latest'), short: t('cohort.wave_latest_short') },
+            ...EVAL_ORDER.map(k => ({ value: k, label: `${WAVE_LABEL[k]} (${cohort.rows.filter(r => !r.empty && r.waves[k]).length})`, short: WAVE_LABEL[k] })),
+          ]} />
           {seeCoach ? (
             <FilterButton label={t('ux.coach')} value={coachFilter} onChange={setCoachFilter} options={[
               { value: '', label: t('cohort.all_coaches'), short: t('ux.all_m') },
@@ -282,7 +319,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
         <div className="sx-table">
           <div className="sx-table-in">
             <div className="sx-tr sx-th" style={{ gridTemplateColumns: cols }}>
-              {selecting ? <div title={t(bulk ? 'cohort.bulk_col' : 'midline.col')}>✓</div> : null}
+              {selecting ? <div title={t(bulk ? 'cohort.bulk_col' : `${endline ? 'endline' : 'midline'}.col`)}>✓</div> : null}
               <div>{t('cohort.osc')}</div>{seeCoach ? <div title={t('cohort.coach_hint')}>{t('ux.coach')}</div> : null}<div title={t('cohort.facilitator_hint')}>{t('cohort.facilitator')}</div>
               <div>{t('coach.col_questionnaire')}</div><div>{t('cohort.col_stage')}</div><div style={{ textAlign: 'right' }}>{t('ux.score')}</div>{readOnly ? null : <div />}
             </div>
@@ -291,15 +328,16 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
               return (
                 <div key={r.subject.id} className={`sx-tr ${readOnly ? '' : 'click'}`} style={{ gridTemplateColumns: cols }} onClick={e => openRow(e, r)}>
                   {selecting ? (() => {
-                    const st = bulk ? 'ok' : midlineStatus(r);
-                    if (st !== 'ok') return <div title={t(`midline.${st}`)} className="sx-faint">–</div>;
+                    const st = bulk ? 'ok' : midlineStatus(r, sendWave);
+                    if (st !== 'ok') return <div title={t(`${endline ? 'endline' : 'midline'}.${st}`)} className="sx-faint">–</div>;
                     const on = picked.has(r.subject.id);
-                    return <div><input type="checkbox" aria-label={`${t(bulk ? 'cohort.bulk_col' : 'midline.col')} · ${safeStr(r.subject.name)}`} checked={on}
+                    return <div><input type="checkbox" aria-label={`${t(bulk ? 'cohort.bulk_col' : `${endline ? 'endline' : 'midline'}.col`)} · ${safeStr(r.subject.name)}`} checked={on}
                       onChange={() => setPicked(p => { const n = new Set(p); on ? n.delete(r.subject.id) : n.add(r.subject.id); return n; })} /></div>;
                   })() : null}
                   <div className="sx-cell-main">
                     {readOnly ? <b>{safeStr(r.subject.name)}</b> : <Link data-tour="cohort-org" href={href(r)}>{safeStr(r.subject.name)}</Link>}
                     <small>{[contactName(r.subject), safeStr(r.subject.email), countryName(r.subject.country, lang)].filter(Boolean).join(' · ')}</small>
+                    <Waves row={r} shown={wave || r.current?.type} />
                     {r.empty ? <small className="sx-warnline" title={t('cohort.empty_badge_hint')}>{t('cohort.empty_badge')}</small> : null}
                   </div>
                   {readOnly ? <div className="sx-cell-main">{coach || <span className="sx-faint">{t('cohort.no_coach')}</span>}</div> : owner ? (

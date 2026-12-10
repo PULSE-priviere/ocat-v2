@@ -353,7 +353,7 @@ const actions = {
     return { sent, failed, remaining: pending.length - sent };
   },
 
-  // Envoi du midline (owner du projet ou administrateur) : pour chaque organisation choisie, sans suivi et avec une adresse valide,
+  // Envoi du midline ou de l'endline (body.wave) (owner du projet ou administrateur) : pour chaque organisation choisie, sans diagnostic de cette vague et avec une adresse valide,
   // crée une évaluation « followup » (même organisation que la baseline) et envoie son lien personnel.
   // 10 organisations au plus par appel (limite de 60 s de Vercel) : l'interface envoie les lots l'un après l'autre.
   // subject / body : texte modifié dans l'interface ({url} obligatoire, seul sur sa ligne pour devenir un bouton). dryRun : compte sans rien envoyer.
@@ -361,6 +361,9 @@ const actions = {
     const projectId = String(body.projectId || '');
     if (!(await rpc(db, 'is_owner', { p: projectId }))) return [403, 'forbidden'];
     const lang = body.lang === 'en' ? 'en' : 'fr';
+    // wave : 'followup' (midline, par défaut) ou 'endline' ; l'endline ne demande pas de midline
+    const wave = body.wave === 'endline' ? 'endline' : 'followup';
+    const kind = wave === 'endline' ? 'endline_link' : 'midline_link';
     const subject = String(body.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
     const text = String(body.body || '').replace(/\r\n/g, '\n').trim().slice(0, 5000);
     if (!body.dryRun && (!subject || !text)) return [400, 'midline_text_missing'];
@@ -372,15 +375,15 @@ const actions = {
     if (error) return [500, 'server_error'];
     const sent = [], skipped = [], failed = [];
     for (const s of subs || []) {
-      if ((s.assessments || []).some(a => a.type === 'followup')) { skipped.push({ id: s.id, reason: 'already' }); continue; }
+      if ((s.assessments || []).some(a => a.type === wave)) { skipped.push({ id: s.id, reason: 'already' }); continue; }
       if (!isEmail(String(s.email || '').trim())) { skipped.push({ id: s.id, reason: 'no_email' }); continue; }
       if (body.dryRun) { sent.push(s.id); continue; }
       const token = newToken();
       const { data: a, error: e1 } = await svc.from('assessments')
-        .insert({ subject_id: s.id, type: 'followup', token_hash: hashToken(token), token_expires_at: tokenExpiry() }).select('id').single();
+        .insert({ subject_id: s.id, type: wave, token_hash: hashToken(token), token_expires_at: tokenExpiry() }).select('id').single();
       if (e1) { failed.push({ id: s.id, reason: 'server_error' }); continue; }
       try {
-        await sendMail({ to: s.email.trim(), kind: 'midline_link', lang, custom: { subject, body: text },
+        await sendMail({ to: s.email.trim(), kind, lang, custom: { subject, body: text },
           vars: { url: personalUrl(token), contact: s.contact_first_name || '', name: s.name || '' } });
         sent.push(s.id);
       } catch (e) {

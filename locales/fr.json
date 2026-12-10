@@ -289,7 +289,12 @@
   "show_empty": "Afficher",
   "hide_empty": "Masquer",
   "empty_badge": "Dossier vide",
-  "empty_badge_hint": "Aucune réponse, rien de soumis, aucun travail du coach : souvent un doublon. Exclu des compteurs."
+  "empty_badge_hint": "Aucune réponse, rien de soumis, aucun travail du coach : souvent un doublon. Exclu des compteurs.",
+  "wave": "Vague",
+  "wave_latest": "Dernier diagnostic de chaque organisation",
+  "wave_latest_short": "dernière",
+  "wave_done": "soumis",
+  "wave_open": "en cours, {c} %"
  },
  "needs": {
   "title": "Besoins agrégés",
@@ -611,13 +616,18 @@
    "invite": "Activer mon compte",
    "invite_admin": "Activer mon compte",
    "submitted": "Ouvrir la fiche",
-   "midline_link": "Ouvrir mon diagnostic de suivi"
+   "midline_link": "Ouvrir mon diagnostic de suivi",
+   "endline_link": "Ouvrir mon diagnostic final"
   },
   "fallback": "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
   "and": "et",
   "midline_link": {
    "subject": "Votre diagnostic de suivi (midline)",
    "body": "{hello}\n\nIl y a quelques mois, {name} a réalisé son diagnostic initial. Le moment est venu de faire le point : ce diagnostic de suivi permet de mesurer le chemin parcouru depuis.\n\nOuvrez ce lien pour y répondre, en une ou plusieurs fois :\n{url}\n\nGardez ce message. Toute personne qui a ce lien peut voir votre diagnostic : ne le transférez pas.\n\n{org}"
+  },
+  "endline_link": {
+   "subject": "Votre diagnostic final (endline)",
+   "body": "{hello}\n\n{name} a réalisé son diagnostic initial au début de l'accompagnement. Celui-ci touche à sa fin : ce diagnostic final permet de mesurer le chemin parcouru.\n\nOuvrez ce lien pour y répondre, en une ou plusieurs fois :\n{url}\n\nGardez ce message. Toute personne qui a ce lien peut voir votre diagnostic : ne le transférez pas.\n\n{org}"
   }
  },
  "profile": {
@@ -1405,5 +1415,30 @@
   "delete_confirm": "Supprimer « {name} » de la liste ?",
   "legacy": "Valeur saisie à la main : « {name} ». Choisissez l'entrée correspondante dans la liste.",
   "unknown": "Entrée introuvable dans la liste."
+ },
+ "endline": {
+  "open": "Envoyer l'endline",
+  "close": "Fermer",
+  "title": "Envoyer le diagnostic final (endline)",
+  "intro": "Chaque organisation choisie reçoit un lien personnel vers un nouveau diagnostic final. Il n'est pas nécessaire d'avoir fait un midline. Les organisations qui ont déjà un endline, ou sans adresse e-mail valide, ne peuvent pas être choisies.",
+  "lang": "Langue de l'e-mail",
+  "subject": "Sujet",
+  "body": "Corps de l'e-mail",
+  "vars": "Variables : {hello} (Bonjour + prénom du contact), {name} (nom de l'organisation), {url} (le lien, à laisser seul sur sa ligne : il devient un bouton), {org} (votre organisation).",
+  "reset": "Rétablir le texte par défaut",
+  "preview": "Aperçu (pour {name})",
+  "select_all": "Tout sélectionner ({n})",
+  "select_none": "Tout désélectionner",
+  "selected": "{n} organisation(s) sélectionnée(s) sur {total} possibles",
+  "col": "Endline",
+  "already": "Endline déjà envoyé",
+  "no_email": "Pas d'e-mail",
+  "send": "Envoyer à {n} organisation(s)",
+  "confirm": "Envoyer {n} e-mail(s) réels maintenant ? Chaque organisation recevra son lien vers le diagnostic final.",
+  "progress": "Envoi en cours : {done} / {total}",
+  "done": "{n} e-mail(s) envoyé(s).",
+  "failed": "L'envoi s'est arrêté ({reason}). {n} organisation(s) restent à traiter : relancez l'envoi pour les reprendre.",
+  "url_missing": "Le corps doit contenir {url}, sinon l'organisation ne reçoit pas son lien.",
+  "none": "Aucune organisation ne peut recevoir l'endline : toutes en ont déjà un, ou n'ont pas d'adresse e-mail."
  }
 }
