@@ -9,3 +9,4 @@ data/*.json
 data/SAMIM2_import.csv
 data/legacy_import/
 scripts/maps_samim2.json
+data/facilitators/
