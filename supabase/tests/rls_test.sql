@@ -408,10 +408,11 @@ insert into results select 'owner : changement de coach en masse',
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', true);
 insert into results select 'nouveau coach : voit le portefeuille repris', (select count(*) from subjects where project_id = '40000000-0000-0000-0000-000000000003') = 3;
 
--- Suppression d'un diagnostic (0023) : owners et administrateur seulement, audit écrit, autres diagnostics intacts
+-- Suppression d'un diagnostic (0023) : owners et administrateur seulement, audit écrit, autres diagnostics intacts.
+-- Projet P3 : owner@test en est owner (il s'est retiré de P1 plus haut), coach1 y est coach.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
 insert into subjects(id, project_id, name, email, coach_id) values
- ('50000000-0000-0000-0000-0000000000d1','40000000-0000-0000-0000-000000000001','OSC D','d@test','00000000-0000-0000-0000-00000000000c');
+ ('50000000-0000-0000-0000-0000000000d1','40000000-0000-0000-0000-000000000003','OSC D','d@test','00000000-0000-0000-0000-00000000000c');
 insert into assessments(id, subject_id, type) values
  ('60000000-0000-0000-0000-0000000000d1','50000000-0000-0000-0000-0000000000d1','baseline'),
  ('60000000-0000-0000-0000-0000000000d2','50000000-0000-0000-0000-0000000000d1','followup');
