@@ -213,7 +213,7 @@ function AddQuestion({ types, onAdd }) {
       </div>
       {HAS_OPTS.includes(r.type) ? <label>{t('psec.q_options')}<input value={r.opts} onChange={e => setR({ ...r, opts: e.target.value })} /></label> : null}
       {error ? <p className="error">{t(error)}</p> : null}
-      <div><button className="btn primary" aria-busy={busy} disabled={busy}>{t('psec.add_question')}</button></div>
+      <div><button className="btn" aria-busy={busy} disabled={busy}>{t('psec.add_question')}</button></div>
     </form>
   );
 }

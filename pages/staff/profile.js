@@ -1,13 +1,13 @@
 // Mon profil : prénom et nom affichés en haut à droite
 import { useEffect, useState } from 'react';
 import Layout from '../../components/Layout';
+import StaffShell from '../../components/staff/StaffShell';
+import PageHeader from '../../components/staff/PageHeader';
 import { useI18n } from '../../lib/i18n';
 import { useStaff } from '../../lib/useStaff';
 import { sb } from '../../lib/supabase';
-import { fullName } from '../../lib/names';
 import { safeStr } from '../../lib/safe';
 import RightsCard from '../../components/staff/RightsCard';
-import appConfig from '../../app.config';
 
 export default function MyProfile() {
   const { t } = useI18n();
@@ -24,11 +24,9 @@ export default function MyProfile() {
     setState('saved'); staff.refresh();
   };
   return (
-    <Layout home="/staff" title={t('myprofile.title')} identity={{ org: appConfig.orgName, person: fullName(staff.profile), href: '/staff/profile' }}>
-      <div className="narrow mid">
-        <a className="link" href="/staff">← {t('myprofile.back')}</a>
-        <h1>{t('myprofile.title')}</h1>
-        <p className="lead">{t('myprofile.intro')}</p>
+    <StaffShell staff={staff} active="profile" title={t('myprofile.title')} crumbs={[{ label: t('myprofile.title') }]}>
+      <PageHeader title={t('myprofile.title')} sub={t('myprofile.intro')} />
+      <div className="sx-narrow sx-stack">
         <RightsCard staff={staff} />
         <form className="card form" onSubmit={submit}>
           <label>{t('profile.label.email')}<input value={safeStr(staff.profile.email)} disabled /></label>
@@ -36,9 +34,9 @@ export default function MyProfile() {
           <label>{t('profile.label.last_name')}<input required value={f.last_name} onChange={e => setF({ ...f, last_name: e.target.value })} /></label>
           {state === 'saved' ? <p className="ok">{t('myprofile.saved')}</p> : null}
           {state === 'error' ? <p className="error">{t('errors.server_error')}</p> : null}
-          <button className="btn primary">{t('profile.save')}</button>
+          <div><button className="btn primary">{t('profile.save')}</button></div>
         </form>
       </div>
-    </Layout>
+    </StaffShell>
   );
 }

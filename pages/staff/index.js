@@ -92,7 +92,7 @@ export default function Staff() {
   } else if (!project) {
     body = cur === 'home' && coachHome ? <CoachHome staff={staff} /> : <ProjectsHome staff={staff} projects={projects} />;
   } else {
-    const simpleHead = !['cohort', 'settings'].includes(cur) ? <PageHeader title={pageTitle} /> : null;
+    const simpleHead = !['cohort', 'settings', 'team'].includes(cur) ? <PageHeader title={pageTitle} /> : null;
     body = (
       <>
         {simpleHead}

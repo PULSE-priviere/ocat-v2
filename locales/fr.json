@@ -1255,7 +1255,19 @@
   "unshare_plan": "Ne plus partager",
   "share_plan_hint": "Une fois partagé, le plan apparaît en lecture seule dans l'espace de l'organisation.",
   "share_notes_hint": "Vos notes de séance ne sont visibles par l'organisation que si cette case est cochée.",
-  "share_link_hint": "L'organisation retrouve son espace (questionnaire, rapport, plan) avec ce lien."
+  "share_link_hint": "L'organisation retrouve son espace (questionnaire, rapport, plan) avec ce lien.",
+  "projects_sub": "{p} projets · {n} organisations · {s} diagnostics soumis · {c} sans coach",
+  "search_project": "Rechercher un projet",
+  "coach_sub": "{n} organisations · {s} diagnostics soumis · {p} séances à planifier · {v} plans à valider",
+  "team_sub": "{n} personnes dans le projet",
+  "yes": "Oui",
+  "no": "Non",
+  "make_owner": "Ajouter le rôle owner",
+  "remove_owner": "Retirer le rôle owner",
+  "make_coach": "Ajouter le rôle coach",
+  "remove_coach": "Retirer le rôle coach",
+  "offer": "Proposer aux organisations",
+  "unoffer": "Ne plus proposer aux organisations"
  },
  "jr": {
   "the_org": "L'organisation",

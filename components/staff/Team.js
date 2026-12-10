@@ -1,7 +1,8 @@
 // Équipe d'un projet. Un owner invite, attribue les rôles (owner et/ou coach, jamais administrateur) et révoque ;
 // un coach consulte seulement. Une personne peut cumuler les deux rôles (chef de projet qui accompagne aussi).
 import { useState } from 'react';
-import Check from '../Check';
+import { MoreMenu, Modal } from './Popover';
+import PageHeader from './PageHeader';
 import { useI18n } from '../../lib/i18n';
 import { sb, staffApi } from '../../lib/supabase';
 import { safeStr } from '../../lib/safe';
@@ -17,7 +18,7 @@ function group(members) {
   return Object.values(by).sort((a, b) => (b.roles.has('owner') - a.roles.has('owner')) || fullName(a.profile).localeCompare(fullName(b.profile)));
 }
 
-export default function Team({ project, members, owner, isAdmin, reload, embedded = false }) {
+export default function Team({ project, members, owner, isAdmin, reload, embedded = false, title }) {
   const { t, lang } = useI18n();
   const people = group(members);
   const ownersCount = people.filter(p => p.roles.has('owner')).length;
@@ -25,6 +26,7 @@ export default function Team({ project, members, owner, isAdmin, reload, embedde
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState('');
+  const [inviting, setInviting] = useState(false);
   const fail = e => setMsg(String(e?.message || '').includes('last_owner') ? 'errors.last_owner_project' : 'errors.server_error');
 
   // Les cases se cochent tout de suite ; en cas de refus de la base, elles reviennent en arrière (voir Check)
@@ -32,12 +34,12 @@ export default function Team({ project, members, owner, isAdmin, reload, embedde
     setMsg('');
     const q = sb().from('memberships');
     const r = on ? await q.insert({ user_id: p.id, project_id: project.id, role, offered_to_osc: true }) : await q.delete().match({ user_id: p.id, project_id: project.id, role });
-    if (r.error) { fail(r.error); throw r.error; }
+    if (r.error) return fail(r.error);
     reload();
   };
   const setOffered = async (p, v) => {
     const { error } = await sb().from('memberships').update({ offered_to_osc: v }).match({ user_id: p.id, project_id: project.id, role: 'coach' });
-    if (error) { fail(error); throw error; }
+    if (error) return fail(error);
     reload();
   };
   const revoke = async p => {
@@ -58,62 +60,71 @@ export default function Team({ project, members, owner, isAdmin, reload, embedde
     const roles = [inv.owner && 'owner', inv.coach && 'coach'].filter(Boolean);
     if (!roles.length) return setMsg('team.need_role');
     setBusy(true);
-    try { const r = await staffApi('invite', { email: inv.email, firstName: inv.firstName, lastName: inv.lastName, roles, projectId: project.id, lang }); setMsg(r.mailSent === false ? (r.reason === 'invite' ? 'team.invite_failed' : 'team.mail_failed') : 'team.invited'); setInv({ email: '', firstName: '', lastName: '', owner: false, coach: true }); reload(); }
+    try { const r = await staffApi('invite', { email: inv.email, firstName: inv.firstName, lastName: inv.lastName, roles, projectId: project.id, lang }); setMsg(r.mailSent === false ? (r.reason === 'invite' ? 'team.invite_failed' : 'team.mail_failed') : 'team.invited'); setInv({ email: '', firstName: '', lastName: '', owner: false, coach: true }); setInviting(false); reload(); }
     catch (err) { setMsg(`errors.${err.message}`); }
     setBusy(false);
   };
 
   const Box = embedded ? 'div' : 'section';
+  const roleText = p => [...p.roles].sort().reverse().map(r => t(`role.${r}`)).join(' · ');
+  const invitePanel = (
+    <form className="form" onSubmit={invite}>
+      <label>{t('entry.email')}<input type="email" required value={inv.email} onChange={e => setInv({ ...inv, email: e.target.value })} /></label>
+      <div className="form row">
+        <label>{t('profile.label.first_name')}<input required value={inv.firstName} onChange={e => setInv({ ...inv, firstName: e.target.value })} /></label>
+        <label>{t('profile.label.last_name')}<input required value={inv.lastName} onChange={e => setInv({ ...inv, lastName: e.target.value })} /></label>
+      </div>
+      <div className="sx-chips">
+        <span className="sx-help">{t('admin.role')}</span>
+        <label className="check"><input type="checkbox" checked={inv.coach} onChange={e => setInv({ ...inv, coach: e.target.checked })} /><span>{t('role.coach')}</span></label>
+        <label className="check"><input type="checkbox" checked={inv.owner} onChange={e => setInv({ ...inv, owner: e.target.checked })} /><span>{t('role.owner')}</span></label>
+      </div>
+      <p className="sx-help">{t('team.role_hint')}</p>
+      {msg && (msg.startsWith('errors') || msg === 'team.need_role') ? <p className="error">{t(msg)}</p> : null}
+      <div className="sx-modal-foot">
+        {embedded ? null : <button type="button" className="btn" onClick={() => setInviting(false)}>{t('ux.cancel')}</button>}
+        <button className="btn primary" aria-busy={busy} disabled={busy}>{t('team.invite')}</button>
+      </div>
+    </form>
+  );
   return (
     <>
-      {!owner ? <p className="callout slim"><span>{t('team.read_only')}</span></p> : null}
-      <Box className={embedded ? '' : 'card'}>
+      {embedded ? null : <PageHeader title={title || t('staff.tab_team')} sub={t('ux.team_sub', { n: people.length })}
+        actions={owner ? <button type="button" className="btn primary" onClick={() => { setMsg(''); setInviting(true); }}>+ {t('team.invite')}</button> : null} />}
+      {!owner ? <p className="sx-help">{t('team.read_only')}</p> : null}
+      <Box className={embedded ? '' : 'sx-table'}>
         {people.length === 0 ? <p className="empty-inline">{t('admin.no_members')}</p> : (
-          <table className="table">
+          <table className="table sx-plain">
             <thead><tr><th>{t('admin.person')}</th><th>{t('admin.role')}</th>{owner ? <th>{t('team.offered_col')}</th> : null}{owner ? <th /> : null}</tr></thead>
             <tbody>{people.map(p => {
               const onlyOwner = p.roles.has('owner') && ownersCount === 1 && !isAdmin;
+              const isO = p.roles.has('owner'), isC = p.roles.has('coach');
               return (
-                <tr key={p.id}>
-                  <td>{fullName(p.profile)}<br /><small className="muted">{safeStr(p.profile?.email)}</small></td>
-                  <td>
-                    {owner ? (
-                      <div className="rolechecks">
-                        <Check checked={p.roles.has('owner')} label={t('role.owner')} disabled={(p.roles.has('owner') && p.roles.size === 1) || onlyOwner} onChange={v => setRole(p, 'owner', v)} />
-                        <Check checked={p.roles.has('coach')} label={t('role.coach')} disabled={p.roles.has('coach') && p.roles.size === 1} onChange={v => setRole(p, 'coach', v)} />
-                      </div>
-                    ) : <div className="chips">{[...p.roles].sort().reverse().map(r => <span key={r} className="pill">{t(`role.${r}`)}</span>)}</div>}
-                  </td>
-                  {owner ? <td>{p.roles.has('coach') ? <Check checked={p.offered} onChange={v => setOffered(p, v)} label={t('team.offered')} /> : <span className="muted small">—</span>}</td> : null}
-                  {owner ? <td className="right"><button className="btn small" aria-busy={resending === p.id} disabled={!!resending} onClick={() => resend(p)}>{t('team.resend')}</button> <button className="btn danger small" onClick={() => revoke(p)}>{t('team.revoke')}</button></td> : null}
+                <tr key={p.id} className="sx-hoverrow">
+                  <td><b className="sx-strong">{fullName(p.profile)}</b><br /><small className="sx-help">{safeStr(p.profile?.email)}</small></td>
+                  <td>{roleText(p)}</td>
+                  {owner ? <td>{isC ? (p.offered ? t('ux.yes') : <span className="sx-faint">{t('ux.no')}</span>) : <span className="sx-faint">—</span>}</td> : null}
+                  {owner ? (
+                    <td className="right more">
+                      <MoreMenu label={`${t('ux.more_actions')} · ${fullName(p.profile)}`} items={[
+                        isO ? { label: t('ux.remove_owner'), disabled: p.roles.size === 1 || onlyOwner, onClick: () => setRole(p, 'owner', false) } : { label: t('ux.make_owner'), onClick: () => setRole(p, 'owner', true) },
+                        isC ? { label: t('ux.remove_coach'), disabled: p.roles.size === 1, onClick: () => setRole(p, 'coach', false) } : { label: t('ux.make_coach'), onClick: () => setRole(p, 'coach', true) },
+                        isC ? { label: t(p.offered ? 'ux.unoffer' : 'ux.offer'), onClick: () => setOffered(p, !p.offered) } : null,
+                        { sep: true },
+                        { label: resending === p.id ? t('common.sending') : t('team.resend'), disabled: !!resending, onClick: () => resend(p) },
+                        { label: t('team.revoke'), danger: true, onClick: () => revoke(p) },
+                      ]} />
+                    </td>
+                  ) : null}
                 </tr>
               );
             })}</tbody>
           </table>
         )}
-        {owner ? <p className="muted small">{t('team.role_hint')}</p> : null}
       </Box>
-
-      {owner ? (
-        <>
-          <h3 className="subh">{t('team.invite_title')}</h3>
-          <form className={embedded ? 'form' : 'card form'} onSubmit={invite}>
-            <div className="form row">
-              <label>{t('entry.email')}<input type="email" required value={inv.email} onChange={e => setInv({ ...inv, email: e.target.value })} /></label>
-              <label>{t('profile.label.first_name')}<input required value={inv.firstName} onChange={e => setInv({ ...inv, firstName: e.target.value })} /></label>
-              <label>{t('profile.label.last_name')}<input required value={inv.lastName} onChange={e => setInv({ ...inv, lastName: e.target.value })} /></label>
-            </div>
-            <div className="toolbar" style={{ margin: 0 }}>
-              <span className="small muted">{t('admin.role')}</span>
-              <label className="check"><input type="checkbox" checked={inv.coach} onChange={e => setInv({ ...inv, coach: e.target.checked })} /><span>{t('role.coach')}</span></label>
-              <label className="check"><input type="checkbox" checked={inv.owner} onChange={e => setInv({ ...inv, owner: e.target.checked })} /><span>{t('role.owner')}</span></label>
-              <span className="grow" />
-              <button className="btn primary" aria-busy={busy} disabled={busy}>{t('team.invite')}</button>
-            </div>
-          </form>
-        </>
-      ) : null}
-      {msg ? <p className={msg.startsWith('errors') || msg === 'team.need_role' || msg === 'team.mail_failed' || msg === 'team.invite_failed' ? 'error' : 'ok'}>{t(msg)}</p> : null}
+      {owner && embedded ? <><h3 className="subh">{t('team.invite_title')}</h3>{invitePanel}</> : null}
+      {owner && inviting && !embedded ? <Modal title={t('team.invite_title')} onClose={() => setInviting(false)}>{invitePanel}</Modal> : null}
+      {msg && !(inviting && (msg.startsWith('errors') || msg === 'team.need_role')) ? <p className={msg.startsWith('errors') || msg === 'team.need_role' || msg === 'team.mail_failed' || msg === 'team.invite_failed' ? 'error' : 'ok'}>{t(msg)}</p> : null}
     </>
   );
 }

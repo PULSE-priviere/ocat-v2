@@ -307,3 +307,20 @@ button.sx-chip-txt:hover { text-decoration: underline; }
   .sx-secname { grid-column: 1 / -1; }
   .sx-secstatus { display: none; }
 }
+
+/* Tous les projets, équipe, profil */
+.sx-projgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.sx-projcard { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid var(--b1); border-radius: var(--r-card); padding: 18px 20px; text-decoration: none; color: var(--t1); min-width: 0; }
+.sx-projcard:hover { border-color: var(--b3); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); }
+.sx-projcard-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sx-projcard-head h3 { font-size: 15px; font-weight: 600; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-projcard p { margin: 0; }
+.sx-projcard-stats { color: var(--t2); }
+.sx-head .searchbox { width: 240px; flex: none; }
+.sx-table > .table { margin: 0; }
+.sx .table.sx-plain th, .sx .table.sx-plain td { padding: 12px 20px; }
+.sx-hoverrow .more > .sx-pop { opacity: 0; transition: opacity 0.1s; }
+.sx-hoverrow:hover .more > .sx-pop, .sx-hoverrow:focus-within .more > .sx-pop, .sx-hoverrow .more > .sx-pop:has([aria-expanded=true]) { opacity: 1; }
+@media (hover: none) { .sx-hoverrow .more > .sx-pop { opacity: 1; } }
+.sx-narrow { max-width: 560px; }
+.sx-narrow .card { margin: 0; }

@@ -181,7 +181,7 @@ function MidlineSend({ project }) {
           <label>{t('midline_all.lang')}
             <select value={ml} onChange={e => setMl(e.target.value)}><option value="fr">{t('plan.lang_fr')}</option><option value="en">{t('plan.lang_en')}</option></select>
           </label>
-          <button className="btn primary" aria-busy={busy} disabled={busy} onClick={run}>{t('midline_all.send', { n: st.pending })}</button>
+          <button className="btn" aria-busy={busy} disabled={busy} onClick={run}>{t('midline_all.send', { n: st.pending })}</button>
         </div>
       ) : null}
       {msg ? <p className={msg.kind === 'ok' ? 'ok' : 'error'}>{msg.text}</p> : null}
@@ -250,7 +250,7 @@ function Accounts({ profiles, setProfiles, mems, projects, onChanged }) {
                     <label>{t('profile.label.last_name')}<input value={edit.lastName} onChange={e => setEdit({ ...edit, lastName: e.target.value })} /></label>
                     <label>{t('entry.email')}<input type="email" required value={edit.email} onChange={e => setEdit({ ...edit, email: e.target.value })} /></label>
                     <div className="span-all"><p className="muted small">{t('accounts.email_note')}</p></div>
-                    <button className="btn primary" aria-busy={saving} disabled={saving}>{t('common.save')}</button>
+                    <button className="btn" aria-busy={saving} disabled={saving}>{t('common.save')}</button>
                     <button type="button" className="btn" disabled={saving} onClick={() => setEdit(null)}>{t('accounts.cancel')}</button>
                   </form>
                 </td>
@@ -265,7 +265,7 @@ function Accounts({ profiles, setProfiles, mems, projects, onChanged }) {
         <label>{t('entry.email')}<input type="email" required value={inv.email} onChange={e => setInv({ ...inv, email: e.target.value })} /></label>
         <label>{t('profile.label.first_name')}<input required value={inv.firstName} onChange={e => setInv({ ...inv, firstName: e.target.value })} /></label>
         <label>{t('profile.label.last_name')}<input required value={inv.lastName} onChange={e => setInv({ ...inv, lastName: e.target.value })} /></label>
-        <button className="btn primary" aria-busy={busy} disabled={busy}>{t('admin.invite')}</button>
+        <button className="btn" aria-busy={busy} disabled={busy}>{t('admin.invite')}</button>
       </form>
       {msg ? <p className={msg.startsWith('errors') || msg === 'team.mail_failed' || msg === 'team.invite_failed' ? 'error' : 'ok'}>{t(msg)}</p> : null}
     </>
@@ -351,7 +351,7 @@ function AirtableSettings() {
             <label>{t('admin.at_table_scores')}<input value={f.table} onChange={e => setF({ ...f, table: e.target.value })} /></label>
           )}
           <label className="check"><input type="checkbox" checked={f.auto} onChange={e => setF({ ...f, auto: e.target.checked })} /><span>{t('admin.at_auto')}</span></label>
-          <button className="btn primary" aria-busy={busy === 'save'} disabled={!!busy}>{t('common.save')}</button>
+          <button className="btn" aria-busy={busy === 'save'} disabled={!!busy}>{t('common.save')}</button>
         </form>
       </section>
     </>

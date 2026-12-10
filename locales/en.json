@@ -1255,7 +1255,19 @@
   "unshare_plan": "Stop sharing",
   "share_plan_hint": "Once shared, the plan appears read-only in the organisation's space.",
   "share_notes_hint": "Your session notes are only visible to the organisation if this box is ticked.",
-  "share_link_hint": "The organisation reaches its space (questionnaire, report, plan) with this link."
+  "share_link_hint": "The organisation reaches its space (questionnaire, report, plan) with this link.",
+  "projects_sub": "{p} projects · {n} organisations · {s} assessments submitted · {c} without a coach",
+  "search_project": "Search a project",
+  "coach_sub": "{n} organisations · {s} assessments submitted · {p} sessions to schedule · {v} plans to approve",
+  "team_sub": "{n} people in the project",
+  "yes": "Yes",
+  "no": "No",
+  "make_owner": "Add the owner role",
+  "remove_owner": "Remove the owner role",
+  "make_coach": "Add the coach role",
+  "remove_coach": "Remove the coach role",
+  "offer": "Offer to organisations",
+  "unoffer": "Stop offering to organisations"
  },
  "jr": {
   "the_org": "The organisation",

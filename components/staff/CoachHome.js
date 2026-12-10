@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Icon from '../Icon';
 import ShareLinks from './ShareLinks';
+import PageHeader from './PageHeader';
 import { StageBadge } from './StageBadge';
 import SearchBox from '../SearchBox';
 import { matches } from '../../lib/search';
@@ -48,25 +49,11 @@ export function CoachDashboard({ staff, projects, rows }) {
   const multi = projects.length > 1;
   return (
     <>
-      <section className="hero2">
-        <div>
-          <p className="eyebrow">{t('coach.eyebrow')}</p>
-          <h1 className="display">{first ? t('coach.hello', { name: first }) : t('coach.hello_anon')}<br /><span className="accent">{t('coach.hero_accent')}</span></h1>
-        </div>
-        <div className="hero2-side">
-          <p className="lead">{t('coach.hero_text')}</p>
-          {rows === null ? null : top
-            ? <Link className="btn primary big" href={href(top)}>{t(`stage.next_${top.stage}`)} · {safeStr(top.subject.name)} <Icon name="arrow" size={16} /></Link>
-            : projects[0] ? <Link className="btn primary big" href={`/staff?p=${projects[0].id}&tab=cohort`}>{t('coach.cta_all')} <Icon name="arrow" size={16} /></Link> : null}
-        </div>
-      </section>
-
-      <div className="kpis">
-        <div className="kpi grad"><span className="v">{rows ? list.length : '…'}</span><span className="l">{t('coach.kpi_osc')}</span></div>
-        <div className="kpi"><span className="v">{rows ? list.filter(r => r.current && r.current.status !== 'in_progress').length : '…'}</span><span className="l">{t('coach.kpi_submitted')}</span></div>
-        <div className="kpi"><span className="v">{rows ? count('to_plan') : '…'}</span><span className="l">{t('coach.kpi_to_plan')}</span></div>
-        <div className="kpi"><span className="v">{rows ? count('to_validate') : '…'}</span><span className="l">{t('coach.kpi_to_validate')}</span></div>
-      </div>
+      <PageHeader title={first ? t('coach.hello', { name: first }) : t('coach.hello_anon')}
+        sub={rows ? t('ux.coach_sub', { n: list.length, s: list.filter(r => r.current && r.current.status !== 'in_progress').length, p: count('to_plan'), v: count('to_validate') }) : t('common.loading')}
+        actions={rows === null ? null : top
+          ? <Link className="btn primary" href={href(top)}>{t(`stage.next_${top.stage}`)} · {safeStr(top.subject.name)} <Icon name="arrow" size={16} /></Link>
+          : projects[0] ? <Link className="btn primary" href={`/staff?p=${projects[0].id}&tab=cohort`}>{t('coach.cta_all')} <Icon name="arrow" size={16} /></Link> : null} />
 
       <details className="how" open={fresh}>
         <summary><Icon name="bulb" />{t('coach.how_title')}</summary>
@@ -89,7 +76,7 @@ export function CoachDashboard({ staff, projects, rows }) {
               {todo.map(r => (
                 <li key={r.subject.id}>
                   <div><b>{safeStr(r.subject.name)}</b>{multi ? <span className="muted small"> · {safeStr(r.project.name)}</span> : null}<br /><StageBadge stage={r.stage} date={r.current?.session_date} /></div>
-                  <Link className="btn small" href={href(r)}>{t(`stage.next_${r.stage}`)} <Icon name="arrow" size={14} /></Link>
+                  <Link className="sx-link accent" href={href(r)}>{t(`stage.next_${r.stage}`)} →</Link>
                 </li>
               ))}
             </ul>
@@ -102,7 +89,7 @@ export function CoachDashboard({ staff, projects, rows }) {
 
       <h2>{t('coach.table_title')}</h2>
       {rows !== null && list.length === 0 ? (
-        <div className="callout"><Icon name="users" size={20} /><p>{t('coach.empty')}</p></div>
+        <p className="empty-inline">{t('coach.empty')}</p>
       ) : (
         <>
           <SearchBox value={query} onChange={setQuery} />
@@ -121,7 +108,7 @@ export function CoachDashboard({ staff, projects, rows }) {
                   {multi ? <td>{safeStr(r.project.name)}</td> : null}
                   <td><span className="bar inline"><span style={{ width: `${r.completion}%` }} /></span> {r.completion} %</td>
                   <td><StageBadge stage={r.stage} date={r.current?.session_date} /></td>
-                  <td className="right">{needsAction(r.stage) || r.stage === 'questionnaire' ? <Link className="btn small" href={href(r)}>{t(`stage.next_${r.stage}`)}</Link> : <span className="muted small">{t('stage.next_shared')}</span>}</td>
+                  <td className="right">{needsAction(r.stage) || r.stage === 'questionnaire' ? <Link className="sx-link accent" href={href(r)}>{t(`stage.next_${r.stage}`)}</Link> : <span className="muted small">{t('stage.next_shared')}</span>}</td>
                 </tr>
               ))}</tbody>
             </table>
