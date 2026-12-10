@@ -40,8 +40,11 @@ insert into answers(assessment_id, question_id, code, support) values
  ('60000000-0000-0000-0000-000000000002','30000000-0000-0000-0000-000000000001','3', true),
  ('60000000-0000-0000-0000-000000000003','30000000-0000-0000-0000-000000000001','2', false);
 
-create temp table results(test text, ok boolean);
-grant all on results to authenticated;
+-- Table ordinaire (pas temporaire : l'éditeur SQL de Supabase ne la retrouvait pas), supprimée par le rollback final.
+-- Échoue volontairement si une table public.results existe déjà.
+create table public.results(test text, ok boolean);
+alter table public.results disable row level security;
+grant all on public.results to authenticated;
 
 
 -- Règle : l'appui est effacé pour une réponse 3
