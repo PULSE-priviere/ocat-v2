@@ -6,6 +6,23 @@ import { Block, fmtScore, fmtPct, heatColor, BAND_MARKS, csvFile } from './ui';
 import { PROFILE_KEYS, CFG, bandOf } from '../../../lib/analytics';
 import { pick } from '../../../lib/i18n';
 
+// L'infobulle est en position fixe pour ne pas être coupée par le cadre défilant du tableau (.scroll) :
+// placée au-dessus de la case s'il y a la place, sinon en dessous, et gardée dans la fenêtre.
+function placeTip(td) {
+  const tip = td.querySelector('.htip');
+  if (!tip) return;
+  requestAnimationFrame(() => {
+    const r = td.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 8;
+    const top = r.top - h - 6 >= m ? r.top - h - 6 : Math.min(r.bottom + 6, window.innerHeight - h - m);
+    const left = Math.max(m, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - m));
+    tip.style.top = `${Math.max(m, top)}px`;
+    tip.style.left = `${left}px`;
+    tip.style.visibility = 'visible';
+  });
+}
+
+const hideTip = e => { const tip = e.currentTarget.querySelector('.htip'); if (tip) tip.style.visibility = 'hidden'; };
+
 export default function SegmentHeatmap({ view, table, ctx, onBy }) {
   const { t, lang, label, project, type } = ctx;
   const by = view.segBy, seg = view.segments, sections = view.model.sections.filter(s => s.kind !== 'data');
@@ -16,7 +33,9 @@ export default function SegmentHeatmap({ view, table, ctx, onBy }) {
     const band = bandOf(c.value ?? null);
     const val = c.value === null ? '—' : `${fmtScore(c.value, lang)}${c.provisional ? '*' : ''}`;
     return (
-      <td key={colKey} className={`hcell${c.value === null ? ' empty' : ''}`} style={{ background: heatColor(c.value) }} tabIndex={0} aria-describedby={id}>
+      <td key={colKey} className={`hcell${c.value === null ? ' empty' : ''}`} style={{ background: heatColor(c.value) }} tabIndex={0} aria-describedby={id}
+        onMouseEnter={e => placeTip(e.currentTarget)} onFocus={e => placeTip(e.currentTarget)}
+        onMouseLeave={hideTip} onBlur={hideTip}>
         {band ? <span className="hmark" aria-hidden="true">{BAND_MARKS[band]}</span> : null}{val}
         <span className="htip" role="tooltip" id={id}>
           <b>{title}</b>
