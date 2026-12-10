@@ -88,6 +88,7 @@ export default function DemoTour() {
   const [rect, setRect] = useState(null);
   const [waited, setWaited] = useState(0);
   const target = useRef(null);
+  const [nudge, setNudge] = useState(false); // clic sur une cible « à regarder » : rappel du bouton Suivant
   const total = useRef(0); // ticks écoulés depuis le début de l'étape, chargement compris
 
   useEffect(() => {
@@ -121,7 +122,7 @@ export default function DemoTour() {
     try { const o = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (o && o.tour === tour) urls = o.urls || {}; } catch {}
     const s = { tour, step: n, urls };
     sessionStorage.setItem(KEY, JSON.stringify(s));
-    setState(s); setRect(null); setWaited(0); total.current = 0;
+    setState(s); setRect(null); setWaited(0); setNudge(false); total.current = 0;
   }, []);
 
   // Retour à la dernière page connue d'une étape précédente (ou de celle-ci)
@@ -185,6 +186,17 @@ export default function DemoTour() {
     if (cur && cur.optional && !rect && waited > OPTIONAL_WAIT) go(state.tour, state.step + 1);
   }, [cur, rect, waited, state, go]);
 
+  // Étape « Suivant » : la cible est seulement montrée ; un clic dessus (lien vers une fiche, par ex.) ne quitte pas la page
+  useEffect(() => {
+    if (!cur || cur.action !== 'next' || !cur.target) return;
+    const block = (e) => {
+      const el = target.current;
+      if (el && el.contains(e.target)) { e.preventDefault(); e.stopPropagation(); setNudge(true); }
+    };
+    document.addEventListener('click', block, true);
+    return () => document.removeEventListener('click', block, true);
+  }, [cur]);
+
   // Clic réel sur la cible → étape suivante
   useEffect(() => {
     if (!cur || cur.action !== 'click') return;
@@ -213,6 +225,7 @@ export default function DemoTour() {
           <div className="dt-bubble" style={bubble} role="dialog" aria-live="polite">
             <div className="dt-step">{state.tour === 'org' ? 'Organisation' : 'Coach'} · étape {state.step + 1} / {steps.length}</div>
             <div className="dt-text">{cur.text}</div>
+            {nudge && <div className="dt-hint dt-nudge">Pas besoin de cliquer ici pour l’instant : cliquez sur « Suivant ».</div>}
             {cur.target && !rect && <div className="dt-hint">{lost ? 'Cette étape se trouve sur une autre page.' : 'Chargement…'}</div>}
             <div className="dt-row">
               <button className="dt-btn" onClick={() => go(null)}>Quitter</button>
@@ -265,6 +278,7 @@ export default function DemoTour() {
         .dt-menu.dt-top{left:auto;right:16px;bottom:auto;top:64px;max-height:calc(100vh - 80px);overflow:auto}
         .dt-help p{margin:0 0 6px;font-size:13px;line-height:1.5;color:#44403C;white-space:pre-line}
         .dt-step{font-size:11px;color:${ORANGE};font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+        .dt-nudge{color:${ORANGE};font-weight:600}
         .dt-hint{margin-top:6px;font-size:12px;color:#6b7280}
         .dt-row{display:flex;justify-content:space-between;margin-top:12px;gap:8px}
         .dt-btn{background:#f3f4f6;color:#374151;border:0;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
