@@ -1,12 +1,15 @@
-// Étape d'accompagnement : pastille et bandeau de progression
+// Étape d'accompagnement : point de couleur suivi du texte, et bandeau de progression
 import { useI18n } from '../../lib/i18n';
 import { stageStep } from '../../lib/stage';
 import { fmtDate } from '../../lib/planData';
+import { Dot } from './Popover';
+
+export const STAGE_TONE = { questionnaire: 'grey', to_plan: 'amber', planned: 'blue', in_progress: 'blue', to_validate: 'violet', validated: 'green', shared: 'green' };
 
 export function StageBadge({ stage, date }) {
   const { t, lang } = useI18n();
   const when = stage === 'planned' && date ? ` · ${fmtDate(date, lang, { day: 'numeric', month: 'short' })}` : '';
-  return <span className="stagepill" data-stage={stage}>{t(`stage.${stage}`)}{when}</span>;
+  return <Dot tone={STAGE_TONE[stage]}>{t(`stage.${stage}`)}{when}</Dot>;
 }
 
 const STEPS = ['questionnaire', 'session', 'plan', 'shared'];

@@ -2,6 +2,7 @@ import Head from 'next/head';
 import { LangProvider } from '../lib/i18n';
 import appConfig from '../app.config';
 import '../styles/globals.css';
+import '../styles/staff.css';
 import DemoTour from '../components/DemoTour';
 
 // Les couleurs de la configuration deviennent des variables CSS

@@ -4,7 +4,7 @@ import { useI18n } from '../../lib/i18n';
 import { staffApi } from '../../lib/supabase';
 import { useAirtableActions } from '../../lib/airtableActions';
 
-export default function ScoresExport({ project }) {
+export default function ScoresExport({ project, quiet = false }) {
   const { t } = useI18n();
   const [mode, setMode] = useState('simple');
   const { busy, msg, prog, setup, sync, csv } = useAirtableActions({ projectId: project.id }, `suivi-evaluation-${project.name}`);
@@ -16,7 +16,7 @@ export default function ScoresExport({ project }) {
       <p className="muted small">{t(complet ? 'mex.intro' : 'mex.intro_simple')}</p>
       <div className="mex-actions">
         <button className="btn" disabled={!!busy} aria-busy={busy === 'setup'} onClick={setup}>{t(complet ? 'mex.setup' : 'mex.setup_simple')}</button>
-        <button className="btn primary" disabled={!!busy} aria-busy={busy === 'sync'} onClick={sync}>{t('mex.sync')}</button>
+        <button className={quiet ? 'btn' : 'btn primary'} disabled={!!busy} aria-busy={busy === 'sync'} onClick={sync}>{t('mex.sync')}</button>
         {prog ? <span className="muted small">{t('mex.progress', prog)}</span> : null}
       </div>
       <div className="mex-actions">

@@ -4,6 +4,7 @@
 // fait passer à l'étape suivante, même après un changement de page (progression en sessionStorage).
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/router';
+import { useI18n } from '../lib/i18n';
 
 // ---- ÉTAPES (modifiables) ----
 // target : sélecteur CSS, ou liste de sélecteurs (le premier trouvé est utilisé) ; null = étape d'information
@@ -52,8 +53,16 @@ const findTarget = (t) => {
 
 export default function DemoTour() {
   const router = useRouter();
+  const { t } = useI18n();
   const [state, setState] = useState(null); // { tour, step } ou null
   const [menu, setMenu] = useState(false);
+  // Espace équipe : pas de bouton flottant, le menu s'ouvre depuis l'icône « ? » de la barre du haut (événement ocat:help)
+  const staffPage = router.pathname.startsWith('/staff');
+  useEffect(() => {
+    const open = () => setMenu(m => !m);
+    window.addEventListener('ocat:help', open);
+    return () => window.removeEventListener('ocat:help', open);
+  }, []);
   const [orgUrl, setOrgUrl] = useState('');
   const [rect, setRect] = useState(null);
   const [waited, setWaited] = useState(0);
@@ -146,7 +155,13 @@ export default function DemoTour() {
         </div>
       )}
       {menu && !state && (
-        <div className="dt-menu">
+        <div className={`dt-menu ${staffPage ? 'dt-top' : ''}`} role="dialog" aria-label={t('ux.help')}>
+          {staffPage ? (
+            <div className="dt-help">
+              <div className="dt-row" style={{ marginTop: 0 }}><div className="dt-step">{t('session.help_title')}</div><button className="dt-btn" onClick={() => setMenu(false)} aria-label={t('ux.close')}>✕</button></div>
+              <p>{t('session.help')}</p>
+            </div>
+          ) : null}
           <div className="dt-step">Choisir un parcours</div>
           <button className="dt-choice" onClick={startCoach}><b>Parcours coach</b><span>Espace équipe → projet → fiche → plan</span></button>
           <div className="dt-choice dt-org">
@@ -158,9 +173,11 @@ export default function DemoTour() {
           </div>
         </div>
       )}
-      <button className="dt-fab" onClick={() => (state ? go(null) : setMenu(!menu))}>
-        {state ? '✕ Arrêter le tuto' : menu ? '✕ Fermer' : '? Tuto'}
-      </button>
+      {staffPage ? null : (
+        <button className="dt-fab" onClick={() => (state ? go(null) : setMenu(!menu))}>
+          {state ? '✕ Arrêter le tuto' : menu ? '✕ Fermer' : '? Tuto'}
+        </button>
+      )}
       <style>{`
         .dt-layer{position:fixed;inset:0;z-index:9998;pointer-events:none}
         .dt-ring{position:fixed;border-radius:50%;background:rgba(249,115,22,.35);border:3px solid ${ORANGE};pointer-events:none;
@@ -169,6 +186,8 @@ export default function DemoTour() {
           box-shadow:0 12px 32px rgba(0,0,0,.22);pointer-events:auto;font:14px/1.45 var(--font,system-ui);
           transition:left .25s ease,top .25s ease;animation:dtIn .2s ease-out}
         .dt-menu{left:16px;bottom:70px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+        .dt-menu.dt-top{left:auto;right:16px;bottom:auto;top:64px;max-height:calc(100vh - 80px);overflow:auto}
+        .dt-help p{margin:0 0 6px;font-size:13px;line-height:1.5;color:#44403C;white-space:pre-line}
         .dt-step{font-size:11px;color:${ORANGE};font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
         .dt-hint{margin-top:6px;font-size:12px;color:#6b7280}
         .dt-row{display:flex;justify-content:space-between;margin-top:12px;gap:8px}

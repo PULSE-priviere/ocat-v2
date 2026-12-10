@@ -3,17 +3,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import Layout from '../../components/Layout';
-import StaffNav from '../../components/staff/StaffNav';
+import StaffShell, { projectTabs } from '../../components/staff/StaffShell';
+import PageHeader from '../../components/staff/PageHeader';
 import ProjectsHome from '../../components/staff/ProjectsHome';
 import Cohort from '../../components/staff/Cohort';
 import Needs from '../../components/staff/Needs';
 import Team from '../../components/staff/Team';
 import ProjectSettings from '../../components/staff/ProjectSettings';
+import JournalAll from '../../components/staff/JournalAll';
 import Questionnaire from '../../components/staff/Questionnaire';
-import Journal from '../../components/staff/Journal';
-import Duplicates from '../../components/staff/Duplicates';
 import Admin from '../../components/staff/Admin';
-import ShareLinks from '../../components/staff/ShareLinks';
 import CoachHome from '../../components/staff/CoachHome';
 // Analytics : code chargé seulement à l'ouverture de l'onglet (graphiques, tableaux, exports)
 const Analytics = dynamic(() => import('../../components/staff/Analytics'), { ssr: false, loading: () => null });
@@ -22,8 +21,6 @@ import { useStaff } from '../../lib/useStaff';
 import { sb } from '../../lib/supabase';
 import { loadCohort, loadNeeds } from '../../lib/cohort';
 import { safeStr } from '../../lib/safe';
-import { fullName } from '../../lib/names';
-import appConfig from '../../app.config';
 
 // Dernières données de chaque projet ouvert, gardées en mémoire le temps de la visite (jamais sur le disque)
 const cache = new Map();
@@ -42,9 +39,15 @@ export default function Staff() {
   const projects = (staff.projects || []).filter(p => !p.archived || staff.profile?.is_admin);
   const project = pid ? projects.find(p => p.id === pid) : null;
   const owner = project ? staff.isOwner(project.id) : false;
-  const allowed = ['cohort', ...(owner ? ['analytics'] : []), 'needs', 'sections', 'team', ...(owner ? ['project', 'journal', 'duplicates'] : [])];
+  const allowed = projectTabs(owner);
   const coachHome = !staff.profile?.is_admin && Object.values(staff.roles || {}).some(r => r.includes('coach'));
   const cur = project ? (allowed.includes(tab) ? tab : 'cohort') : (tab === 'admin' && staff.profile?.is_admin ? 'admin' : tab === 'projects' ? 'projects' : 'home');
+
+  // Anciennes adresses (onglets Projet, Journal, Doublons) : redirigées vers les Réglages du projet, à la bonne section
+  const LEGACY = { project: 'lien', journal: 'journal', duplicates: 'doublons' };
+  useEffect(() => {
+    if (pid && LEGACY[tab] && !staff.loading) router.replace(`/staff?p=${pid}&tab=settings#${LEGACY[tab]}`);
+  }, [pid, tab, staff.loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!project) { setData(null); return; }
@@ -69,58 +72,48 @@ export default function Staff() {
 
   if (staff.loading) return <Layout><p className="muted">{t('common.loading')}</p></Layout>;
 
-  const signOut = async () => { await staff.signOut(); router.replace('/login'); };
   const coaches = (data?.members || []).filter(m => m.role === 'coach').map(m => ({ id: m.user_id, ...m.profile }));
-  const rows = data?.cohort.rows || [];
-  const identity = { org: appConfig.orgName, person: fullName(staff.profile), href: '/staff/profile' };
-  const nav = <StaffNav staff={staff} project={project} active={cur} onSignOut={signOut} />;
+  const view = typeof router.query.view === 'string' ? router.query.view : '';
+  const pageTitle = cur === 'admin' ? t('staff.tab_admin') : project ? t(`staff.tab_${cur}`) : cur === 'home' && coachHome ? t('staff.home') : t('staff.all_projects');
+  const crumbs = project
+    ? (cur === 'settings' && view === 'journal'
+      ? [{ label: pageTitle, href: `/staff?p=${project.id}&tab=settings` }, { label: t('journal.title') }]
+      : [{ label: pageTitle }])
+    : [{ label: pageTitle }];
 
   let body;
   if (cur === 'admin') {
     body = (
       <>
-        <section className="hero2 compact"><div><p className="eyebrow">{appConfig.orgName}</p><h1 className="display sm">{t('staff.tab_admin')}<br /><span className="accent">{t('staff.admin_accent')}</span></h1></div></section>
+        <PageHeader title={t('staff.tab_admin')} sub={t('staff.admin_accent')} />
         <Admin projects={staff.projects} reload={staff.refresh} />
       </>
     );
   } else if (!project) {
     body = cur === 'home' && coachHome ? <CoachHome staff={staff} /> : <ProjectsHome staff={staff} projects={projects} />;
   } else {
+    const simpleHead = !['cohort', 'settings'].includes(cur) ? <PageHeader title={pageTitle} /> : null;
     body = (
       <>
-        <section className="hero2 compact">
-          <div>
-            <p className="eyebrow">{safeStr(project.cohort) || t('staff.project')}</p>
-            <h1 className="display sm">{safeStr(project.name)}<br /><span className="accent">{t(`staff.tab_${cur}`)}</span></h1>
-          </div>
-          {data ? (
-            <div className="kpis mini">
-              <div className="kpi"><span className="v">{rows.length}</span><span className="l">{t('staff.kpi_osc')}</span></div>
-              <div className="kpi"><span className="v">{rows.filter(r => r.current && r.current.status !== 'in_progress').length}</span><span className="l">{t('staff.kpi_submitted')}</span></div>
-              <div className="kpi"><span className="v">{rows.length ? Math.round(rows.reduce((a, r) => a + r.completion, 0) / rows.length) : 0} %</span><span className="l">{t('staff.kpi_completion')}</span></div>
-            </div>
-          ) : null}
-        </section>
+        {simpleHead}
         {error && cur !== 'analytics' ? <p className="error">{t(`errors.${error}`)}</p> : null}
         {/* Analytics a son propre chargement (un appel) : il n'attend pas celui de la cohorte */}
         {cur === 'analytics' ? <Analytics project={project} /> : !data ? <p className="muted">{t('common.loading')}</p> : (
           <>
-            {cur === 'cohort' && <><ShareLinks project={project} staff={staff} /><Cohort project={project} cohort={data.cohort} coaches={coaches} owner={owner} reload={reload} /></>}
+            {cur === 'cohort' && <Cohort project={project} staff={staff} cohort={data.cohort} coaches={coaches} owner={owner} reload={reload} />}
             {cur === 'needs' && <Needs project={project} cohort={data.cohort} needs={data.needs} />}
             {cur === 'team' && <Team project={project} members={data.members} owner={owner} isAdmin={staff.profile.is_admin} reload={reload} />}
-            {cur === 'project' && <ProjectSettings project={project} needs={data.needs.needs} reload={() => { staff.refresh(); reload(); }} />}
+            {cur === 'settings' && view === 'journal' && <JournalAll project={project} cohort={data.cohort} />}
+            {cur === 'settings' && view !== 'journal' && <ProjectSettings project={project} staff={staff} cohort={data.cohort} needs={data.needs.needs} reload={() => { staff.refresh(); reload(); }} reloadCohort={reload} />}
             {cur === 'sections' && <Questionnaire project={project} owner={owner} reload={reload} />}
-            {cur === 'journal' && <Journal project={project} cohort={data.cohort} />}
-            {cur === 'duplicates' && <Duplicates cohort={data.cohort} reload={reload} />}
           </>
         )}
       </>
     );
   }
   return (
-    <Layout wide title={project ? safeStr(project.name) : t('staff.title')} home="/staff" identity={identity} sidebar={nav}>
-      {!staff.profile.first_name || !staff.profile.last_name ? <p className="banner"><a href="/staff/profile">{t('staff.complete_name')}</a></p> : null}
+    <StaffShell staff={staff} project={project} active={cur} crumbs={crumbs} title={project ? `${pageTitle} · ${safeStr(project.name)}` : pageTitle}>
       {body}
-    </Layout>
+    </StaffShell>
   );
 }

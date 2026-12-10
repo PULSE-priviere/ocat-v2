@@ -14,9 +14,10 @@ const pickFields = v => ({
   country: safeStr(v?.country), org_type: safeStr(v?.org_type), org_size: safeStr(v?.org_size),
 });
 
-export default function OrgInfoForm({ value, onSave, rows = [], editable = true, compact = false, countries = [], orgTypes = [] }) {
+// startEditing : ouvre directement le formulaire (fenêtre « Modifier » de la fiche) ; onDone est appelé après Enregistrer ou Annuler
+export default function OrgInfoForm({ value, onSave, rows = [], editable = true, compact = false, countries = [], orgTypes = [], startEditing = false, onDone }) {
   const { t, lang } = useI18n();
-  const [edit, setEdit] = useState(false);
+  const [edit, setEdit] = useState(startEditing);
   const [f, setF] = useState(pickFields(value));
   const [err, setErr] = useState('');
   const [ok, setOk] = useState(false);
@@ -39,7 +40,7 @@ export default function OrgInfoForm({ value, onSave, rows = [], editable = true,
   const incomplete = SELECTS.some(k => !safeStr(value?.[k])) || !contactName(value);
   const save = async e => {
     e.preventDefault(); setBusy(true); setErr('');
-    try { await onSave(f); setEdit(false); setOk(true); setTimeout(() => setOk(false), 2500); }
+    try { await onSave(f); setEdit(startEditing); setOk(true); setTimeout(() => setOk(false), 2500); onDone?.(); }
     catch (x) { setErr(x.message || 'server_error'); }
     setBusy(false);
   };
@@ -95,7 +96,7 @@ export default function OrgInfoForm({ value, onSave, rows = [], editable = true,
       {err ? <p className="error" role="alert">{t(`errors.${err}`)}</p> : null}
       <div className="toolbar">
         <button className="btn primary small" disabled={busy}>{t('profile.save')}</button>
-        <button type="button" className="btn small" onClick={() => setEdit(false)}>{t('profile.cancel')}</button>
+        <button type="button" className="btn small" onClick={() => { setEdit(startEditing); onDone?.(); }}>{t('profile.cancel')}</button>
       </div>
     </form>
   );
