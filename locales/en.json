@@ -294,7 +294,8 @@
   "wave_latest": "Latest assessment of each organisation",
   "wave_latest_short": "latest",
   "wave_done": "submitted",
-  "wave_open": "in progress, {c}%"
+  "wave_open": "in progress, {c}%",
+  "wave_todo": "not sent yet"
  },
  "needs": {
   "title": "Aggregated needs",

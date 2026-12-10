@@ -294,7 +294,8 @@
   "wave_latest": "Dernier diagnostic de chaque organisation",
   "wave_latest_short": "dernière",
   "wave_done": "soumis",
-  "wave_open": "en cours, {c} %"
+  "wave_open": "en cours, {c} %",
+  "wave_todo": "pas encore envoyé"
  },
  "needs": {
   "title": "Besoins agrégés",

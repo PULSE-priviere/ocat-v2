@@ -23,17 +23,21 @@ import { EVAL_ORDER } from '../../lib/scoring';
 
 const WAVE_LABEL = { baseline: 'Baseline', followup: 'Midline', endline: 'Endline' };
 
-// Vagues de l'organisation en petites pastilles : pleine = soumise, contour = en cours ; « cur » = celle que montre la ligne
-function Waves({ row, shown }) {
+// Vagues de l'organisation en mini-barre d'étapes : ✓ soumise (violet plein), ◐ en cours (avec %), ○ pas encore.
+// steps : les vagues à montrer (Baseline et Endline toujours ; Midline seulement si le projet en a).
+function Waves({ row, steps }) {
   const { t } = useI18n();
-  const list = EVAL_ORDER.filter(k => row.waves?.[k]);
-  if (!list.length) return null;
   return (
-    <span className="sx-waves">
-      {list.map(k => {
-        const done = row.waves[k].assessment.status !== 'in_progress';
-        return <span key={k} className={`sx-wave ${done ? 'done' : ''} ${k === shown ? 'cur' : ''}`}
-          title={`${WAVE_LABEL[k]} · ${t(done ? 'cohort.wave_done' : 'cohort.wave_open', { c: row.waves[k].completion })}`}>{WAVE_LABEL[k]}</span>;
+    <span className="sx-steps">
+      {steps.map(k => {
+        const w = row.waves?.[k];
+        const st = !w ? 'todo' : w.assessment.status !== 'in_progress' ? 'done' : 'open';
+        const tip = `${WAVE_LABEL[k]} · ${st === 'todo' ? t('cohort.wave_todo') : st === 'done' ? t('cohort.wave_done') : t('cohort.wave_open', { c: w.completion })}`;
+        return (
+          <span key={k} className={`sx-step ${st}`} title={tip} aria-label={tip}>
+            <i aria-hidden="true">{st === 'done' ? '✓' : ''}</i>{WAVE_LABEL[k]}{st === 'open' ? <b>{w.completion} %</b> : null}
+          </span>
+        );
       })}
     </span>
   );
@@ -231,6 +235,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
     const has = all.filter(r => r.waves[k]);
     return has.length ? `${WAVE_LABEL[k]} ${has.filter(r => r.waves[k].assessment.status !== 'in_progress').length}/${has.length}` : null;
   }).filter(Boolean).join(' · ') : '';
+  const waveSteps = EVAL_ORDER.filter(k => k !== 'followup' || cohort.rows.some(r => r.waves.followup));
   const avg = all.length ? Math.round(all.reduce((a, r) => a + r.completion, 0) / all.length) : 0;
   const href = r => `/staff/subject/${r.subject.id}?tab=${STAGE_TAB[r.stage]}`;
   const seeCoach = owner || readOnly;
@@ -337,7 +342,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
                   <div className="sx-cell-main">
                     {readOnly ? <b>{safeStr(r.subject.name)}</b> : <Link data-tour="cohort-org" href={href(r)}>{safeStr(r.subject.name)}</Link>}
                     <small>{[contactName(r.subject), safeStr(r.subject.email), countryName(r.subject.country, lang)].filter(Boolean).join(' · ')}</small>
-                    <Waves row={r} shown={wave || r.current?.type} />
+                    <Waves row={r} steps={waveSteps} />
                     {r.empty ? <small className="sx-warnline" title={t('cohort.empty_badge_hint')}>{t('cohort.empty_badge')}</small> : null}
                   </div>
                   {readOnly ? <div className="sx-cell-main">{coach || <span className="sx-faint">{t('cohort.no_coach')}</span>}</div> : owner ? (
