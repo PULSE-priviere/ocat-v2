@@ -395,6 +395,22 @@ const actions = {
     return { sent, skipped, failed };
   },
 
+  // Suppression d'un diagnostic (owners et administrateur) : droit vérifié ici puis par la fonction SQL (migration 0023),
+  // appelée avec le client de l'appelant ; elle écrit l'audit avant de supprimer. alsoSubject : seulement si c'est le dernier diagnostic.
+  async delete_assessment({ db, body }) {
+    const id = String(body.assessmentId || '');
+    const { data: a } = await db.from('assessments').select('id, subjects!inner(project_id)').eq('id', id).maybeSingle();
+    if (!a || !(await rpc(db, 'is_owner', { p: a.subjects.project_id }))) return [403, 'forbidden'];
+    const { data, error } = await db.rpc('delete_assessment', { a: id, also_subject: body.alsoSubject === true });
+    if (error) {
+      const m = String(error.message || '');
+      if (m.includes('forbidden')) return [403, 'forbidden'];
+      if (m.includes('subject_has_other_assessments')) return [409, 'subject_has_other_assessments'];
+      throw error;
+    }
+    return data;
+  },
+
   // Fusion de doublons (F31) : les évaluations passent sur le dossier conservé
   async merge({ db, svc, body }) {
     const { data: rows } = await db.from('subjects').select('id, project_id').in('id', [body.keepId, body.dropId]);

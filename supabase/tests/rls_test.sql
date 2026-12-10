@@ -408,6 +408,40 @@ insert into results select 'owner : changement de coach en masse',
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', true);
 insert into results select 'nouveau coach : voit le portefeuille repris', (select count(*) from subjects where project_id = '40000000-0000-0000-0000-000000000003') = 3;
 
+-- Suppression d'un diagnostic (0023) : owners et administrateur seulement, audit écrit, autres diagnostics intacts
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
+insert into subjects(id, project_id, name, email, coach_id) values
+ ('50000000-0000-0000-0000-0000000000d1','40000000-0000-0000-0000-000000000001','OSC D','d@test','00000000-0000-0000-0000-00000000000c');
+insert into assessments(id, subject_id, type) values
+ ('60000000-0000-0000-0000-0000000000d1','50000000-0000-0000-0000-0000000000d1','baseline'),
+ ('60000000-0000-0000-0000-0000000000d2','50000000-0000-0000-0000-0000000000d1','followup');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', true);
+do $$ begin
+  perform delete_assessment('60000000-0000-0000-0000-0000000000d2');
+  insert into results values ('coach : suppression de diagnostic refusée', false);
+exception when others then insert into results values ('coach : suppression de diagnostic refusée', sqlerrm = 'forbidden'); end $$;
+delete from assessments where id = '60000000-0000-0000-0000-0000000000d2';
+insert into results select 'coach : delete direct sans effet', exists (select 1 from assessments where id = '60000000-0000-0000-0000-0000000000d2');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
+do $$ begin
+  perform delete_assessment('60000000-0000-0000-0000-0000000000d1', true);
+  insert into results values ('owner : organisation non supprimée si autre diagnostic', false);
+exception when others then insert into results values ('owner : organisation non supprimée si autre diagnostic', sqlerrm = 'subject_has_other_assessments'); end $$;
+select delete_assessment('60000000-0000-0000-0000-0000000000d2');
+insert into results select 'owner : midline supprimée, baseline intacte',
+  not exists (select 1 from assessments where id = '60000000-0000-0000-0000-0000000000d2')
+  and exists (select 1 from assessments where id = '60000000-0000-0000-0000-0000000000d1');
+insert into results select 'owner : trace d''audit de la suppression',
+  exists (select 1 from audit_log where row_id = '60000000-0000-0000-0000-0000000000d2' and field = 'deleted' and actor_label = 'owner@test');
+select delete_assessment('60000000-0000-0000-0000-0000000000d1', true);
+insert into results select 'owner : dernier diagnostic et organisation supprimés',
+  not exists (select 1 from subjects where id = '50000000-0000-0000-0000-0000000000d1');
+select set_config('request.jwt.claim.sub', '', true);
+do $$ begin
+  perform delete_assessment('60000000-0000-0000-0000-000000000001');
+  insert into results values ('anonyme : suppression refusée', false);
+exception when others then insert into results values ('anonyme : suppression refusée', true); end $$;
+
 -- Pas de « reset role » : dans l'éditeur SQL de Supabase il peut rendre la table temporaire introuvable ; le rôle authenticated la lit déjà
 select test, case when ok then 'OK' else 'ÉCHEC' end as result from results;
 rollback;
