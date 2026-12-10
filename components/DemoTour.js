@@ -57,7 +57,8 @@ const KEY = 'ocat_tour';
 const URL_KEY = 'ocat_tour_org_url';
 const SEEN_KEY = 'ocat_tour_seen_'; // + id de l'utilisateur : le tuto démarre seul à sa première connexion
 const LOADING = '.sx-loader, .sx-fullload, .sess-enter, [aria-busy="true"]';
-const MAX_WAIT = 60; // ≈ 15 s d'attente d'une cible (le compteur ne tourne pas tant qu'une page charge)
+const MAX_WAIT = 20; // ≈ 5 s sans cible une fois la page chargée
+const MAX_TOTAL = 100; // ≈ 25 s au plus, même si un indicateur de chargement reste affiché
 const OPTIONAL_WAIT = 12; // ≈ 3 s, puis une étape facultative est sautée
 const ORANGE = '#f97316';
 
@@ -87,6 +88,7 @@ export default function DemoTour() {
   const [rect, setRect] = useState(null);
   const [waited, setWaited] = useState(0);
   const target = useRef(null);
+  const total = useRef(0); // ticks écoulés depuis le début de l'étape, chargement compris
 
   useEffect(() => {
     try { const s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (s && TOURS[s.tour]) setState(s); } catch {}
@@ -109,13 +111,27 @@ export default function DemoTour() {
 
   const steps = state ? TOURS[state.tour] : [];
   const cur = state ? steps[state.step] : null;
+  const stepRef = useRef(null);
+  stepRef.current = state ? state.step : null;
 
   const go = useCallback((tour, n) => {
     if (!tour || n < 0 || n >= TOURS[tour].length) { sessionStorage.removeItem(KEY); setState(null); setRect(null); return; }
-    const s = { tour, step: n };
+    // urls : page où chaque étape a été vue, pour pouvoir y revenir si l'on s'est perdu
+    let urls = {};
+    try { const o = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (o && o.tour === tour) urls = o.urls || {}; } catch {}
+    const s = { tour, step: n, urls };
     sessionStorage.setItem(KEY, JSON.stringify(s));
-    setState(s); setRect(null); setWaited(0);
+    setState(s); setRect(null); setWaited(0); total.current = 0;
   }, []);
+
+  // Retour à la dernière page connue d'une étape précédente (ou de celle-ci)
+  const back = () => {
+    const urls = state.urls || {};
+    for (let k = state.step; k >= 0; k--) {
+      if (urls[k] && urls[k] !== router.asPath) { go(state.tour, k); router.push(urls[k]); return; }
+    }
+    go(state.tour, Math.max(0, state.step - 1));
+  };
 
   const startOrg = () => {
     const url = orgUrl.trim();
@@ -138,20 +154,27 @@ export default function DemoTour() {
         const r = el.getBoundingClientRect();
         if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
         setRect({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height });
+        setState(st => {
+          if (!st || st.step !== stepRef.current || (st.urls || {})[st.step] === window.location.pathname + window.location.search) return st;
+          const n = { ...st, urls: { ...(st.urls || {}), [st.step]: window.location.pathname + window.location.search } };
+          sessionStorage.setItem(KEY, JSON.stringify(n));
+          return n;
+        });
       } else {
+        total.current += 1;
         setRect(null);
         // Page en cours de chargement : on attend sans compter
-        if (!document.querySelector(LOADING)) setWaited((w) => w + 1);
+        if (!Array.from(document.querySelectorAll(LOADING)).some(visible) || total.current > MAX_TOTAL) setWaited((w) => w + 1);
       }
     };
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
-  }, [cur]);
+  }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Changement de page : on repart d'un délai d'attente complet
   useEffect(() => {
-    const reset = () => setWaited(0);
+    const reset = () => { setWaited(0); total.current = 0; };
     router.events.on('routeChangeStart', reset);
     router.events.on('routeChangeComplete', reset);
     return () => { router.events.off('routeChangeStart', reset); router.events.off('routeChangeComplete', reset); };
@@ -190,11 +213,13 @@ export default function DemoTour() {
           <div className="dt-bubble" style={bubble} role="dialog" aria-live="polite">
             <div className="dt-step">{state.tour === 'org' ? 'Organisation' : 'Coach'} · étape {state.step + 1} / {steps.length}</div>
             <div className="dt-text">{cur.text}</div>
-            {cur.target && !rect && <div className="dt-hint">{lost ? 'Élément introuvable sur cette page.' : 'Chargement…'}</div>}
+            {cur.target && !rect && <div className="dt-hint">{lost ? 'Cette étape se trouve sur une autre page.' : 'Chargement…'}</div>}
             <div className="dt-row">
               <button className="dt-btn" onClick={() => go(null)}>Quitter</button>
               <span style={{ display: 'flex', gap: 6 }}>
-                {state.step > 0 && <button className="dt-btn" onClick={() => go(state.tour, state.step - 1)}>Retour</button>}
+                {lost
+                  ? <button className="dt-btn" onClick={back}>Revenir à la bonne page</button>
+                  : state.step > 0 && <button className="dt-btn" onClick={() => go(state.tour, state.step - 1)}>Retour</button>}
                 {(cur.action === 'next' || lost) && (
                   <button className="dt-btn dt-main" onClick={() => go(state.tour, state.step + 1)}>
                     {state.step === steps.length - 1 ? 'Terminer' : cur.action === 'next' ? 'Suivant' : 'Passer'}
