@@ -183,8 +183,12 @@ export default function DemoTour() {
 
   // Étape facultative absente (droits, pas de midline…) : on passe d'elle-même
   useEffect(() => {
-    if (cur && cur.optional && !rect && waited > OPTIONAL_WAIT) go(state.tour, state.step + 1);
-  }, [cur, rect, waited, state, go]);
+    if (cur && cur.optional && !rect && waited > OPTIONAL_WAIT) { go(state.tour, state.step + 1); return; }
+    // Désynchronisé (page déjà passée à la suite, clic manqué pendant un chargement) : si la cible de l'étape suivante
+    // est à l'écran et pas celle-ci, on avance d'une étape
+    const next = state && steps[state.step + 1];
+    if (cur && cur.target && !rect && waited > 3 && next && next.target && findTarget(next.target)) go(state.tour, state.step + 1);
+  }, [cur, rect, waited, state, go]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Étape « Suivant » : la cible est seulement montrée ; un clic dessus (lien vers une fiche, par ex.) ne quitte pas la page
   useEffect(() => {
@@ -201,8 +205,10 @@ export default function DemoTour() {
   useEffect(() => {
     if (!cur || cur.action !== 'click') return;
     const onClick = (e) => {
-      const el = target.current;
-      if (el && el.contains(e.target)) setTimeout(() => go(state.tour, state.step + 1), 60);
+      // N'importe quel élément qui correspond (toutes les organisations de la liste, pas seulement celle entourée)
+      const sels = Array.isArray(cur.target) ? cur.target : [cur.target];
+      const hit = (target.current && target.current.contains(e.target)) || sels.some(sel => e.target.closest && e.target.closest(sel));
+      if (hit) setTimeout(() => go(state.tour, state.step + 1), 60);
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
