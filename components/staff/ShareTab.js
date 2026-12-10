@@ -1,5 +1,6 @@
 // Onglet « Partage » : ce que l'organisation voit dans son espace (plan d'accompagnement, notes de séance)
 // et renvoi de son lien personnel. Le statut du plan s'écrit comme dans l'onglet Plan.
+import Loader from './Loader';
 import { useEffect, useState } from 'react';
 import Check from '../Check';
 import LinkBox from '../LinkBox';
@@ -30,7 +31,7 @@ export default function ShareTab({ assessment, onUpdate, onAction, link, onStatu
       <div className="sx-sharerow">
         <div>
           <div className="sx-flabel">{t('plan.title')}</div>
-          {plan ? <Dot tone={TONE[plan.status]}>{t(`plan.status_${plan.status}`)}</Dot> : <span className="sx-help">{t('common.loading')}</span>}
+          {plan ? <Dot tone={TONE[plan.status]}>{t(`plan.status_${plan.status}`)}</Dot> : <Loader inline />}
           <p className="sx-help">{t('ux.share_plan_hint')}</p>
         </div>
         {plan ? (plan.status === 'shared'

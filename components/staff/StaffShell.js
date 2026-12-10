@@ -14,11 +14,11 @@ import { fullName } from '../../lib/names';
 import { projectColor, initials } from '../../lib/projectColor';
 import appConfig from '../../app.config';
 
-const ICONS = { home: 'home', cohort: 'users', analytics: 'chart', needs: 'target', sections: 'layers', team: 'user', settings: 'settings', projects: 'grid', admin: 'shield' };
+const ICONS = { overview: 'overview', home: 'home', cohort: 'users', analytics: 'chart', needs: 'target', sections: 'layers', team: 'user', settings: 'settings', projects: 'grid', admin: 'shield' };
 
 // Rubriques visibles d'un projet : un coach voit Cohorte et Besoins ; owner et administrateur voient tout
 export function projectTabs(owner) {
-  return ['cohort', ...(owner ? ['analytics'] : []), 'needs', ...(owner ? ['sections', 'team', 'settings'] : [])];
+  return ['overview', 'cohort', ...(owner ? ['analytics'] : []), 'needs', ...(owner ? ['sections', 'team', 'settings'] : [])];
 }
 
 function Logo() {
@@ -44,11 +44,11 @@ export default function StaffShell({ staff, project, active, crumbs = [], title,
   const groups = [];
   if (project) {
     const tabs = projectTabs(owner);
-    groups.push(tabs.filter(k => ['cohort', 'analytics', 'needs'].includes(k)));
+    groups.push(tabs.filter(k => ['overview', 'cohort', 'analytics', 'needs'].includes(k)));
     groups.push(tabs.filter(k => ['sections', 'team', 'settings'].includes(k)));
   }
   groups.push([...(coachHome ? ['home'] : []), ...(showProjects ? ['projects'] : []), ...(isAdmin ? ['admin'] : [])]);
-  const label = k => t(k === 'home' ? 'staff.home' : k === 'projects' ? 'staff.all_projects' : `staff.tab_${k}`);
+  const label = k => t(k === 'overview' ? 'ux.tab_overview' : k === 'home' ? 'staff.home' : k === 'projects' ? 'staff.all_projects' : `staff.tab_${k}`);
   const curActive = active === 'home' && !coachHome ? 'projects' : active;
 
   const signOut = async () => { await staff.signOut(); router.replace('/login'); };
@@ -71,7 +71,7 @@ export default function StaffShell({ staff, project, active, crumbs = [], title,
                 {close => (
                   <div role="menu">
                     {projects.map(p => (
-                      <Link key={p.id} role="menuitem" className={`sx-menuitem ${p.id === project.id ? 'cur' : ''}`} href={`/staff?p=${p.id}&tab=cohort`} onClick={close}>
+                      <Link key={p.id} role="menuitem" className={`sx-menuitem ${p.id === project.id ? 'cur' : ''}`} href={`/staff?p=${p.id}&tab=overview`} onClick={close}>
                         <span className="sq" style={{ background: projectColor(staff.projects, p.id) }} /><span className="sx-ellipsis">{safeStr(p.name)}</span>
                       </Link>
                     ))}
@@ -111,7 +111,7 @@ export default function StaffShell({ staff, project, active, crumbs = [], title,
                 {gi > 0 ? <div className="sx-railsep" role="separator" /> : null}
                 {g.map(k => (
                   <Link key={k} href={link(k)} className={`sx-navitem ${curActive === k ? 'on' : ''}`} aria-current={curActive === k ? 'page' : undefined}
-                    data-tour={k === 'projects' ? 'side-projects' : `side-${k}`} title={label(k)}>
+                    data-tour={k === 'projects' ? 'side-projects' : `side-${k}`} title={label(k)} onClick={e => e.currentTarget.blur()}>
                     <Icon name={ICONS[k]} size={20} /><span className="sx-lbl">{label(k)}</span>
                   </Link>
                 ))}

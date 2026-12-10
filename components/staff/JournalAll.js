@@ -1,4 +1,5 @@
 // Journal du projet en phrases lisibles : les dernières entrées (Réglages) ou la liste complète, paginée (« Tout voir »)
+import Loader from './Loader';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useI18n } from '../../lib/i18n';
@@ -59,7 +60,7 @@ export function JournalLatest({ project, cohort, n = 5 }) {
     sb().from('audit_log').select('*').eq('project_id', project.id).order('at', { ascending: false }).limit(n * 4)
       .then(({ data }) => setRows((data || []).filter(isShown).slice(0, n)));
   }, [project.id, n]);
-  if (!rows || !lookups) return <p className="sx-help">{t('common.loading')}</p>;
+  if (!rows || !lookups) return <Loader />;
   if (!rows.length) return <p className="sx-help">{t('journal.empty')}</p>;
   return <JournalList rows={rows} project={project} cohort={cohort} lookups={lookups} />;
 }
@@ -81,7 +82,7 @@ export default function JournalAll({ project, cohort }) {
       <PageHeader title={t('journal.title')} sub={t('ux.journal_sub')}
         actions={<Link className="btn" href={`/staff?p=${project.id}&tab=settings`}>← {t('ux.back_settings')}</Link>} />
       <section className="card">
-        {!rows || !lookups ? <p className="sx-help">{t('common.loading')}</p> : rows.length === 0 ? <p className="sx-help">{t('journal.empty')}</p>
+        {!rows || !lookups ? <Loader /> : rows.length === 0 ? <p className="sx-help">{t('journal.empty')}</p>
           : <JournalList rows={rows} project={project} cohort={cohort} lookups={lookups} />}
         <div className="sx-pager">
           <button type="button" className="btn small" disabled={page === 0} onClick={() => setPage(p => p - 1)}>← {t('ux.prev')}</button>

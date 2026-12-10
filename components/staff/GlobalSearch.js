@@ -1,4 +1,5 @@
 // Recherche d'organisations dans tous les projets accessibles (⌘K / Ctrl+K). Données chargées à la première ouverture.
+import Loader from './Loader';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import Icon from '../Icon';
@@ -21,8 +22,10 @@ export default function GlobalSearch({ staff, projects }) {
 
   useEffect(() => {
     const onKey = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen(true); } };
+    const onOpen = () => setOpen(true);
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    window.addEventListener('ocat:search', onOpen);
+    return () => { document.removeEventListener('keydown', onKey); window.removeEventListener('ocat:search', onOpen); };
   }, []);
   useEffect(() => {
     if (!open) return undefined;
@@ -60,7 +63,7 @@ export default function GlobalSearch({ staff, projects }) {
             </div>
             {q.trim() ? (
               <div className="sx-cmd-res">
-                {!all ? <p className="sx-cmd-empty">{t('common.loading')}</p> : res.length === 0 ? <p className="sx-cmd-empty">{t('search.no_result')}</p> : res.map((s, i) => (
+                {!all ? <Loader /> : res.length === 0 ? <p className="sx-cmd-empty">{t('search.no_result')}</p> : res.map((s, i) => (
                   <a key={s.id} href={`/staff/subject/${s.id}`} className={`sx-cmd-item ${i === sel ? 'on' : ''}`} onMouseEnter={() => setSel(i)} onClick={e => { e.preventDefault(); go(s); }}>
                     <span className="sq" style={{ background: projectColor(staff.projects, s.project_id) }} />
                     <span className="sx-cmd-main"><b>{safeStr(s.name)}</b><span>{[contactName(s), countryName(s.country, lang)].filter(Boolean).join(' · ')}</span></span>

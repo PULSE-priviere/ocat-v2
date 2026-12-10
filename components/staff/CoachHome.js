@@ -1,4 +1,5 @@
 // Accueil du coach : prise en main, « à faire maintenant », avancement de ses organisations (uniquement celles qui lui sont affectées)
+import Loader from './Loader';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Icon from '../Icon';
@@ -50,7 +51,7 @@ export function CoachDashboard({ staff, projects, rows }) {
   return (
     <>
       <PageHeader title={first ? t('coach.hello', { name: first }) : t('coach.hello_anon')}
-        sub={rows ? t('ux.coach_sub', { n: list.length, s: list.filter(r => r.current && r.current.status !== 'in_progress').length, p: count('to_plan'), v: count('to_validate') }) : t('common.loading')}
+        sub={rows ? t('ux.coach_sub', { n: list.length, s: list.filter(r => r.current && r.current.status !== 'in_progress').length, p: count('to_plan'), v: count('to_validate') }) : <Loader inline />}
         actions={rows === null ? null : top
           ? <Link className="btn primary" href={href(top)}>{t(`stage.next_${top.stage}`)} · {safeStr(top.subject.name)} <Icon name="arrow" size={16} /></Link>
           : projects[0] ? <Link className="btn primary" href={`/staff?p=${projects[0].id}&tab=cohort`}>{t('coach.cta_all')} <Icon name="arrow" size={16} /></Link> : null} />
@@ -71,7 +72,7 @@ export function CoachDashboard({ staff, projects, rows }) {
       <div className="todo-grid">
         <section className="card">
           <h2>{t('coach.todo_title')}</h2>
-          {rows === null ? <p className="muted">{t('common.loading')}</p> : todo.length === 0 ? <p className="muted">{t('coach.todo_empty')}</p> : (
+          {rows === null ? <Loader /> : todo.length === 0 ? <p className="muted">{t('coach.todo_empty')}</p> : (
             <ul className="todolist">
               {todo.map(r => (
                 <li key={r.subject.id}>

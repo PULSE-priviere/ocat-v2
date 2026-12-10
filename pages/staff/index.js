@@ -1,10 +1,12 @@
 // Espace équipe : « Tous les projets », administration, puis un projet (cohorte, besoins, équipe, réglages…) via le menu latéral
+import Loader from '../../components/staff/Loader';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import Layout from '../../components/Layout';
 import StaffShell, { projectTabs } from '../../components/staff/StaffShell';
 import PageHeader from '../../components/staff/PageHeader';
+import ProjectOverview from '../../components/staff/ProjectOverview';
 import ProjectsHome from '../../components/staff/ProjectsHome';
 import Cohort from '../../components/staff/Cohort';
 import Needs from '../../components/staff/Needs';
@@ -41,7 +43,7 @@ export default function Staff() {
   const owner = project ? staff.isOwner(project.id) : false;
   const allowed = projectTabs(owner);
   const coachHome = !staff.profile?.is_admin && Object.values(staff.roles || {}).some(r => r.includes('coach'));
-  const cur = project ? (allowed.includes(tab) ? tab : 'cohort') : (tab === 'admin' && staff.profile?.is_admin ? 'admin' : tab === 'projects' ? 'projects' : 'home');
+  const cur = project ? (allowed.includes(tab) ? tab : 'overview') : (tab === 'admin' && staff.profile?.is_admin ? 'admin' : tab === 'projects' ? 'projects' : 'home');
 
   // Anciennes adresses (onglets Projet, Journal, Doublons) : redirigées vers les Réglages du projet, à la bonne section
   const LEGACY = { project: 'lien', journal: 'journal', duplicates: 'doublons' };
@@ -70,11 +72,11 @@ export default function Staff() {
     return () => { alive = false; };
   }, [project?.id, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (staff.loading) return <Layout><p className="muted">{t('common.loading')}</p></Layout>;
+  if (staff.loading) return <Loader full />;
 
   const coaches = (data?.members || []).filter(m => m.role === 'coach').map(m => ({ id: m.user_id, ...m.profile }));
   const view = typeof router.query.view === 'string' ? router.query.view : '';
-  const pageTitle = cur === 'admin' ? t('staff.tab_admin') : project ? t(`staff.tab_${cur}`) : cur === 'home' && coachHome ? t('staff.home') : t('staff.all_projects');
+  const pageTitle = cur === 'admin' ? t('staff.tab_admin') : cur === 'overview' ? t('ux.tab_overview') : project ? t(`staff.tab_${cur}`) : cur === 'home' && coachHome ? t('staff.home') : t('staff.all_projects');
   const crumbs = project
     ? (cur === 'settings' && view === 'journal'
       ? [{ label: pageTitle, href: `/staff?p=${project.id}&tab=settings` }, { label: t('journal.title') }]
@@ -92,14 +94,15 @@ export default function Staff() {
   } else if (!project) {
     body = cur === 'home' && coachHome ? <CoachHome staff={staff} /> : <ProjectsHome staff={staff} projects={projects} />;
   } else {
-    const simpleHead = !['cohort', 'settings', 'team'].includes(cur) ? <PageHeader title={pageTitle} /> : null;
+    const simpleHead = !['overview', 'cohort', 'settings', 'team'].includes(cur) ? <PageHeader title={pageTitle} /> : null;
     body = (
       <>
         {simpleHead}
         {error && cur !== 'analytics' ? <p className="error">{t(`errors.${error}`)}</p> : null}
         {/* Analytics a son propre chargement (un appel) : il n'attend pas celui de la cohorte */}
-        {cur === 'analytics' ? <Analytics project={project} /> : !data ? <p className="muted">{t('common.loading')}</p> : (
+        {cur === 'analytics' ? <Analytics project={project} /> : !data ? <Loader /> : (
           <>
+            {cur === 'overview' && <ProjectOverview project={project} staff={staff} cohort={data.cohort} members={data.members} needs={data.needs} owner={owner} />}
             {cur === 'cohort' && <Cohort project={project} staff={staff} cohort={data.cohort} coaches={coaches} owner={owner} reload={reload} />}
             {cur === 'needs' && <Needs project={project} cohort={data.cohort} needs={data.needs} />}
             {cur === 'team' && <Team project={project} members={data.members} owner={owner} isAdmin={staff.profile.is_admin} reload={reload} />}

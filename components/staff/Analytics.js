@@ -1,6 +1,7 @@
 // Onglet Analytics (owners et administrateur) : analyse de besoins (baseline) puis évolution (suivi, endline).
 // Un seul appel réseau (action « analytics »), puis tous les calculs dans lib/analytics.js (mêmes chiffres à l'écran et dans les exports).
 // Les filtres sont dans l'URL : un lien copié ouvre la même vue filtrée.
+import Loader from './Loader';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useI18n } from '../../lib/i18n';
@@ -85,7 +86,7 @@ export default function Analytics({ project }) {
   };
 
   if (error && !raw) return <p className="error">{t(`errors.${error}`) || t('errors.server_error')}</p>;
-  if (!model) return <p className="muted">{t('common.loading')}</p>;
+  if (!model) return <Loader />;
   if (!model.records.length) return <p className="empty-inline">{t('analytics.empty_project')}</p>;
 
   const n = view.records.length;

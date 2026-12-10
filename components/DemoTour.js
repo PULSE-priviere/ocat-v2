@@ -25,6 +25,7 @@ export const STEPS_COACH = [
   { target: null, action: 'next', text: 'Bienvenue dans l’espace équipe. On vous guide de la liste des projets jusqu’au plan d’accompagnement.' },
   { target: ['[data-tour="side-projects"]', '[data-tour="demo-project"]'], action: 'click', text: 'Cliquez ici pour ouvrir la liste des projets.' },
   { target: ['[data-tour="demo-project"]', '[data-tour="project-card"]', '[data-tour="side-project"]'], action: 'click', text: 'Ouvrez le projet fictif « Projet démo ».' },
+  { target: '[data-tour="side-cohort"]', action: 'click', text: 'La vue d’ensemble du projet : chiffres clés et raccourcis. Cliquez ici pour ouvrir la cohorte.' },
   { target: '[data-tour="cohort-org"]', action: 'next', text: 'La cohorte : toutes les organisations du projet et l’avancement de leur diagnostic.' },
   { target: '[data-tour="side-needs"]', action: 'click', text: 'Cliquez ici pour voir les besoins d’accompagnement repérés.' },
   { target: '[data-tour="side-team"]', action: 'click', text: 'Cliquez ici pour voir l’équipe du projet (coachs, responsables).' },

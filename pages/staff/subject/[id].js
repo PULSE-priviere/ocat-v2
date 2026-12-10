@@ -1,4 +1,5 @@
 // Fiche OSC : récapitulatif, session d'accompagnement, plan d'accompagnement, paramètres
+import Loader from '../../../components/staff/Loader';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import Layout from '../../../components/Layout';
@@ -105,7 +106,7 @@ export default function SubjectPage() {
   };
 
   if (msg === 'forbidden') return <Layout><p className="error">{t('errors.forbidden')}</p></Layout>;
-  if (!subject || !bank) return <Layout><p className="muted">{t('common.loading')}</p></Layout>;
+  if (!subject || !bank) return <Loader full />;
 
   // Profil : une série par type d'évaluation (clés normalisées), valeurs provisoires incluses
   const series = buildSeries({ assessments, allAnswers, bank, t });

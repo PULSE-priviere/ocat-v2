@@ -1,4 +1,5 @@
 // Envoi des e-mails : fournisseur, expéditeur, enregistrements DNS, e-mail de test
+import Loader from './Loader';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../lib/i18n';
 import { staffApi } from '../../lib/supabase';
@@ -29,7 +30,7 @@ export default function MailSettings() {
     }
     setBusy(false);
   };
-  if (!st) return <p className="muted">{t('common.loading')}</p>;
+  if (!st) return <Loader />;
   if (st.error) return <p className="error">{t('errors.server_error')}</p>;
   const p = st.provider;
   const dns = st.dns;

@@ -1,5 +1,6 @@
 // Plan d'accompagnement : lecture seule. Tout se saisit dans la page Séance (lien « Modifier » par ligne).
 // Ici : statut du plan (Brouillon, Validé, Partagé) et exports PDF / Word.
+import Loader from './Loader';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n, pick } from '../../lib/i18n';
 import { sb, staffApi } from '../../lib/supabase';
@@ -32,7 +33,7 @@ export default function PlanEditor({ assessment, bank, answers, onStatus }) {
       if (!error && (status === 'validated' || status === 'shared')) staffApi('sync_assessment', { assessmentId: assessment.id }).catch(() => {});   // plan validé ou partagé : envoyé à Airtable
     }, 300);
   };
-  if (!plan) return <p className="muted">{t('common.loading')}</p>;
+  if (!plan) return <Loader />;
 
   const edit = q => `/staff/session/${assessment.id}?q=${encodeURIComponent(q.code || q.id)}`;
   const all = planRows(bank.questions, answers, plan.items).filter(r => r.kept);

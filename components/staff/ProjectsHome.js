@@ -1,4 +1,5 @@
 // Tableau de bord « Tous les projets » : chiffres clés et une carte simple par projet (zone, owners, coachs, chiffres)
+import Loader from './Loader';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import PageHeader from './PageHeader';
@@ -44,7 +45,7 @@ export default function ProjectsHome({ staff, projects }) {
   return (
     <>
       <PageHeader title={t('staff.all_projects')}
-        sub={stats ? t('ux.projects_sub', { p: projects.length, n: sum('osc'), s: sum('submitted'), c: sum('nocoach') }) : t('common.loading')}
+        sub={stats ? t('ux.projects_sub', { p: projects.length, n: sum('osc'), s: sum('submitted'), c: sum('nocoach') }) : <Loader inline />}
         actions={<>
           <SearchBox value={q} onChange={setQ} placeholder={t('ux.search_project')} />
           {staff.profile.is_admin ? <Link className="btn primary" href="/staff?tab=admin">+ {t('staff.new_project')}</Link> : null}
@@ -55,7 +56,7 @@ export default function ProjectsHome({ staff, projects }) {
             const s = stats?.[p.id] || { osc: 0, submitted: 0, owners: [], coaches: [] };
             const r = role(p);
             return (
-              <Link key={p.id} href={`/staff?p=${p.id}&tab=cohort`} className="sx-projcard" data-tour={/d[ée]mo/i.test(p.name || "") ? "demo-project" : "project-card"}>
+              <Link key={p.id} href={`/staff?p=${p.id}&tab=overview`} className="sx-projcard" data-tour={/d[ée]mo/i.test(p.name || "") ? "demo-project" : "project-card"}>
                 <div className="sx-projcard-head">
                   <span className="sq" style={{ background: projectColor(staff.projects, p.id) }} />
                   <h3>{safeStr(p.name)}</h3>

@@ -1,4 +1,5 @@
 // Mon profil : prénom et nom affichés en haut à droite
+import Loader from '../../components/staff/Loader';
 import { useEffect, useState } from 'react';
 import Layout from '../../components/Layout';
 import StaffShell from '../../components/staff/StaffShell';
@@ -15,7 +16,7 @@ export default function MyProfile() {
   const [f, setF] = useState({ first_name: '', last_name: '' });
   const [state, setState] = useState('');
   useEffect(() => { if (staff.profile) setF({ first_name: safeStr(staff.profile.first_name), last_name: safeStr(staff.profile.last_name) }); }, [staff.profile]);
-  if (staff.loading) return <Layout><p className="muted">{t('common.loading')}</p></Layout>;
+  if (staff.loading) return <Loader full />;
   const submit = async e => {
     e.preventDefault(); setState('');
     const first = f.first_name.trim(), last = f.last_name.trim();

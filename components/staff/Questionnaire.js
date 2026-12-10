@@ -1,6 +1,7 @@
 // Questionnaire du projet : toutes les sections et questions que voient les organisations (une carte par section, au clic les questions).
 // Coachs et owners voient tout. Les questions de base ne se modifient pas. Seuls les owners ajoutent des sections et des questions ;
 // une question ajoutée à une section commune ne compte pas dans le score. Une barre de recherche indique où un sujet est déjà abordé.
+import Loader from './Loader';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n, pick } from '../../lib/i18n';
 import { sb, staffApi } from '../../lib/supabase';
@@ -44,7 +45,7 @@ export default function Questionnaire({ project, owner, reload }) {
     async createSection(payload) { await staffApi('add_section', { projectId: project.id, ...payload }); refresh(); },
   };
   const { t } = useI18n();
-  if (!bank) return <p className="muted">{t('common.loading')}</p>;
+  if (!bank) return <Loader />;
   return <QuestionnaireView project={project} owner={owner} bank={bank} handlers={h} />;
 }
 
