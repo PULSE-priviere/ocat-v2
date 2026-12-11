@@ -10,13 +10,18 @@ export default function SegmentHeatmap({ view, table, ctx, onBy }) {
   const by = view.segBy, seg = view.segments, sections = view.model.sections;
   const showGuided = ['facilitator', 'coach'].includes(by);
   const keys = PROFILE_KEYS.filter(k => k !== 'country' || view.model.options.country.length > 1);
-  // Le survol (title) n'existe pas au doigt : toucher une case affiche son détail sous le tableau
-  const [tip, setTip] = useState('');
+  // Détail d'une case dans un bandeau fixe sous le tableau (pas d'infobulle native : délai, disparition, masquée après un clic).
+  // Survol souris : la case survolée ; sinon la case touchée/cliquée (épinglée).
+  const [pinned, setPinned] = useState('');
+  const [hover, setHover] = useState('');
+  const toggle = txt => setPinned(x => (x === txt ? '' : txt));
   const cell = (v, r, title, name) => {
     const txt = `${name} · ${title} : ${fmtScore(v, lang)} (${t('analytics.col_n')} ${r.n})`;
     return (
-      <td className="hcell" style={{ background: heatColor(v) }} title={txt} tabIndex={0}
-        onClick={() => setTip(x => (x === txt ? '' : txt))} onKeyDown={e => { if (e.key === 'Enter') setTip(x => (x === txt ? '' : txt)); }}>{fmtScore(v, lang)}</td>
+      <td className={`hcell ${pinned === txt ? 'on' : ''}`} style={{ background: heatColor(v) }} tabIndex={0}
+        onPointerEnter={e => { if (e.pointerType === 'mouse') setHover(txt); }}
+        onFocus={() => setHover(txt)} onBlur={() => setHover('')}
+        onClick={() => toggle(txt)} onKeyDown={e => { if (e.key === 'Enter') toggle(txt); }}>{fmtScore(v, lang)}</td>
     );
   };
   const row = (r, name, total) => (
@@ -36,7 +41,7 @@ export default function SegmentHeatmap({ view, table, ctx, onBy }) {
           </select>
         </label>
       )}>
-      <div className="scroll"><table className="table aheat">
+      <div className="scroll"><table className="table aheat" onPointerLeave={() => setHover('')}>
         <thead><tr>
           <th>{t(`analytics.by_${by}`)}</th>
           {sections.map(s => <th key={s.id} className="center" title={pick(s, 'name', lang)}>S{s.idx}</th>)}
@@ -48,7 +53,7 @@ export default function SegmentHeatmap({ view, table, ctx, onBy }) {
           {row(seg.total, t('analytics.all'), true)}
         </tbody>
       </table></div>
-      {tip ? <p className="aheat-tip small" aria-live="polite">{tip}</p> : null}
+      <p className={`aheat-tip small ${hover || pinned ? '' : 'empty'}`} aria-live="polite">{hover || pinned || '\u00a0'}</p>
       {showGuided ? (
         <div className="aguided">
           <p className="small"><b>{t('analytics.guided_title')}</b> <span className="muted">{t('analytics.guided_hint')}</span></p>
