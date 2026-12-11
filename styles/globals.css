@@ -1072,3 +1072,12 @@ textarea.sess-field { min-height: 5rem; }
   .aheat th[scope="row"] { white-space: normal; min-width: 7.5rem; max-width: 9rem; }
   .analytics .scroll { max-height: none; -webkit-overflow-scrolling: touch; }
 }
+/* La grille d'analytics prenait la largeur minimale de ses tableaux (980 px) et élargissait toute la page :
+   la colonne est bornée à la largeur disponible, les tableaux défilent dans leur cadre. */
+.analytics { grid-template-columns: minmax(0, 1fr); }
+.analytics > *, .ablock { min-width: 0; }
+.ablock .scroll { max-width: 100%; }
+@media (max-width: 760px) {
+  .ablock-head { flex-wrap: wrap; gap: 0.5rem; }
+  .ablock-head > * { min-width: 0; }
+}
