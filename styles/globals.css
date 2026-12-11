@@ -1081,3 +1081,14 @@ textarea.sess-field { min-height: 5rem; }
   .ablock-head { flex-wrap: wrap; gap: 0.5rem; }
   .ablock-head > * { min-width: 0; }
 }
+/* Suite : les grilles internes (top/flop, graphiques) et les listes déroulantes à libellé long ne poussent plus la page */
+.atopflop > *, .analytics .charts > * { min-width: 0; }
+@media (max-width: 960px) { .atopflop { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .analytics .charts { grid-template-columns: minmax(0, 1fr); }
+  .analytics label.inline { display: grid; gap: 0.2rem; width: 100%; min-width: 0; }
+  .analytics select { max-width: 100%; min-width: 0; width: 100%; text-overflow: ellipsis; font-size: 16px; }
+  .atopflop td:first-child { min-width: 11rem; }
+}
+/* Filet de sécurité : sur téléphone la page ne défile jamais horizontalement */
+@media (max-width: 1023px) { .sx-main { overflow-x: clip; } }
