@@ -2,6 +2,7 @@
 // Groupes de moins de 10 organisations : grisés, mention « indicatif », jamais exclus.
 import { Block, fmtScore, fmtPct, heatColor, csvFile } from './ui';
 import { PROFILE_KEYS, CFG } from '../../../lib/analytics';
+import { useState } from 'react';
 import { pick } from '../../../lib/i18n';
 
 export default function SegmentHeatmap({ view, table, ctx, onBy }) {
@@ -9,14 +10,20 @@ export default function SegmentHeatmap({ view, table, ctx, onBy }) {
   const by = view.segBy, seg = view.segments, sections = view.model.sections;
   const showGuided = ['facilitator', 'coach'].includes(by);
   const keys = PROFILE_KEYS.filter(k => k !== 'country' || view.model.options.country.length > 1);
-  const cell = (v, r, title) => (
-    <td className="hcell" style={{ background: heatColor(v) }} title={`${title} : ${fmtScore(v, lang)} (${t('analytics.col_n')} ${r.n})`}>{fmtScore(v, lang)}</td>
-  );
+  // Le survol (title) n'existe pas au doigt : toucher une case affiche son détail sous le tableau
+  const [tip, setTip] = useState('');
+  const cell = (v, r, title, name) => {
+    const txt = `${name} · ${title} : ${fmtScore(v, lang)} (${t('analytics.col_n')} ${r.n})`;
+    return (
+      <td className="hcell" style={{ background: heatColor(v) }} title={txt} tabIndex={0}
+        onClick={() => setTip(x => (x === txt ? '' : txt))} onKeyDown={e => { if (e.key === 'Enter') setTip(x => (x === txt ? '' : txt)); }}>{fmtScore(v, lang)}</td>
+    );
+  };
   const row = (r, name, total) => (
     <tr key={r.key} className={`${r.small && !total ? 'small' : ''} ${total ? 'total' : ''}`}>
       <th scope="row">{name}{r.small && !total ? <span className="pill grey">{t('analytics.indicative')}</span> : null}</th>
-      {sections.map(s => cell(r.sections[s.id], r, `S${s.idx} ${pick(s, 'name', lang)}`))}
-      {cell(r.global, r, t('analytics.col_global'))}
+      {sections.map(s => cell(r.sections[s.id], r, `S${s.idx} ${pick(s, 'name', lang)}`, name))}
+      {cell(r.global, r, t('analytics.col_global'), name)}
       <td className="right">{r.n}</td>
     </tr>
   );
@@ -41,6 +48,7 @@ export default function SegmentHeatmap({ view, table, ctx, onBy }) {
           {row(seg.total, t('analytics.all'), true)}
         </tbody>
       </table></div>
+      {tip ? <p className="aheat-tip small" aria-live="polite">{tip}</p> : null}
       {showGuided ? (
         <div className="aguided">
           <p className="small"><b>{t('analytics.guided_title')}</b> <span className="muted">{t('analytics.guided_hint')}</span></p>

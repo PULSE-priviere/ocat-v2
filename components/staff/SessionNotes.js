@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n, pick } from '../../lib/i18n';
 import DuePicker from './DuePicker';
+import AutoTextarea from '../AutoTextarea';
 
 const BLANK = { coach_notes: '', coach_action: '', coach_owner: '', due: '' };
 
@@ -47,6 +48,10 @@ export default function SessionNotes({ question, answer, section, due, onSaveAns
     return () => { window.removeEventListener('beforeunload', flush); window.removeEventListener('pagehide', flush); };
   }, [f]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Sur téléphone, la réponse de l'organisation est repliée (une ligne de résumé) pour laisser la place aux notes
+  const [answerOpen, setAnswerOpen] = useState(true);
+  useEffect(() => { setAnswerOpen(!window.matchMedia('(max-width: 760px)').matches); }, [question?.id]);
+
   const onKey = e => {
     if (!(e.metaKey || e.ctrlKey)) return;
     if (e.key === 'ArrowDown' || e.key === 'Enter') { e.preventDefault(); if (hasNext) onNext(); }
@@ -78,8 +83,11 @@ export default function SessionNotes({ question, answer, section, due, onSaveAns
           <label className="check flag"><input type="checkbox" checked={!!answer?.support} onChange={e => onToggleSupport(e.target.checked)} /><span>{t('session.needs_flag')}</span></label>
         </div>
 
-        {question.format === 'scale' || question.format === 'yesno' ? (<>
-          <h2 className="sess-h2">{t('session.v1.h_answer')}</h2>
+        {question.format === 'scale' || question.format === 'yesno' ? (<details className="sess-answer" open={answerOpen} onToggle={e => setAnswerOpen(e.currentTarget.open)}>
+          <summary className="sess-h2">
+            {t('session.v1.h_answer')}
+            {answer?.code ? <span className="sess-answer-val">{t(`answer.short_${answer.code}`)}</span> : null}
+          </summary>
           <div className="opts compact">
             {(question.format === 'yesno' ? ['yes', 'no'] : ['NA', '1', '2', '3']).map(c => (
               <button key={c} type="button" className={`opt ${answer?.code === c ? 'on' : ''}`} aria-pressed={answer?.code === c}
@@ -88,15 +96,15 @@ export default function SessionNotes({ question, answer, section, due, onSaveAns
             {answer?.edited_by_coach ? <span className="pill grey">{t('session.edited')}</span> : null}
           </div>
           <p className="muted small">{t('session.v1.answer_hint')}</p>
-        </>) : null}
+        </details>) : null}
 
         <h2 className="sess-h2">{t('session.v1.h_notes')}</h2>
-        <textarea className="sess-field" rows={5} placeholder={t('session.v1.ph_notes')}
-          value={f.coach_notes} onChange={e => schedule('coach_notes', e.target.value)} />
+        <AutoTextarea className="sess-field" placeholder={t('session.v1.ph_notes')}
+          value={f.coach_notes} onChange={v => schedule('coach_notes', v)} />
 
         <h2 className="sess-h2">{t('session.v1.h_action')}</h2>
-        <textarea className="sess-field" rows={4} placeholder={t('session.v1.ph_action')}
-          value={f.coach_action} onChange={e => schedule('coach_action', e.target.value)} />
+        <AutoTextarea className="sess-field" placeholder={t('session.v1.ph_action')}
+          value={f.coach_action} onChange={v => schedule('coach_action', v)} />
 
         <h2 className="sess-h2">{t('session.v1.h_owner')}</h2>
         <input className="sess-field" placeholder={t('session.v1.ph_owner')}

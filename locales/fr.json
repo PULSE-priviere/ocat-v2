@@ -473,6 +473,11 @@
   "guide_5": "Cliquez sur « Terminer la séance », puis validez et partagez le plan dans l’onglet Plan. Pour corriger une ligne, utilisez « Modifier » : il rouvre la séance sur la bonne question.",
   "needs_flag": "Besoin d'accompagnement",
   "v1": {
+   "more": "Plus d'options",
+   "tabs_label": "Vues de la séance",
+   "tab_questions": "Questions",
+   "tab_notes": "Note",
+   "tab_plan": "Plan",
    "entering": "Ouverture de la séance",
    "entering_sub": "Un espace de travail partagé entre le coach et la structure accompagnée",
    "open_session": "Ouvrir la séance",

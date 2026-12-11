@@ -473,6 +473,11 @@
   "guide_5": "Click “End the session”, then validate and share the plan in the Plan tab. To correct a line, use “Edit”: it reopens the session on that question.",
   "needs_flag": "Needs support",
   "v1": {
+   "more": "More options",
+   "tabs_label": "Session views",
+   "tab_questions": "Questions",
+   "tab_notes": "Notes",
+   "tab_plan": "Plan",
    "entering": "Opening the session",
    "entering_sub": "A shared workspace for the coach and the supported organisation",
    "open_session": "Open the session",
