@@ -56,7 +56,7 @@ export default function SubjectPage() {
     if (!query.id || staff.loading) return;
     (async () => {
       const { data: s } = await sb().from('subjects')
-        .select('*, project:projects(id, name, framework_id, countries, org_types), coach:profiles(name, first_name, last_name, email)').eq('id', query.id).maybeSingle();
+        .select('*, project:projects(id, name, framework_id, countries, org_types), coach:profiles!subjects_coach_id_fkey(name, first_name, last_name, email)').eq('id', query.id).maybeSingle();
       if (!s) return setMsg('forbidden');
       const { data: list } = await sb().from('assessments').select('*').eq('subject_id', s.id);
       const sorted = (list || []).sort((a, b) => EVAL_ORDER.indexOf(a.type) - EVAL_ORDER.indexOf(b.type) || a.created_at.localeCompare(b.created_at));
