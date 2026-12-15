@@ -25,7 +25,7 @@ export default function PlanExport() {
     if (!query.id) return;
     (async () => {
       const { data: a } = await sb().from('assessments')
-        .select('*, subject:subjects(name, project:projects(id, name, framework_id), coach:profiles(name, first_name, last_name, email))').eq('id', query.id).maybeSingle();
+        .select('*, subject:subjects(name, project:projects(id, name, framework_id), coach:profiles!subjects_coach_id_fkey(name, first_name, last_name, email))').eq('id', query.id).maybeSingle();
       if (!a) return setRaw({ error: true });
       const bank = await loadBank(sb(), a.subject.project.framework_id, a.id, a.subject.project.id);
       const { data: list } = await sb().from('assessments').select('id, type, created_at').eq('subject_id', a.subject_id);
