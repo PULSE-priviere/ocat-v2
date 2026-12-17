@@ -408,6 +408,89 @@ insert into results select 'owner : changement de coach en masse',
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', true);
 insert into results select 'nouveau coach : voit le portefeuille repris', (select count(*) from subjects where project_id = '40000000-0000-0000-0000-000000000003') = 3;
 
+-- Suppression d'un diagnostic (0023) : owners et administrateur seulement, audit écrit, autres diagnostics intacts.
+-- Projet P3 : owner@test en est owner (il s'est retiré de P1 plus haut), coach1 y est coach.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
+insert into subjects(id, project_id, name, email, coach_id) values
+ ('50000000-0000-0000-0000-0000000000d1','40000000-0000-0000-0000-000000000003','OSC D','d@test','00000000-0000-0000-0000-00000000000c');
+insert into assessments(id, subject_id, type) values
+ ('60000000-0000-0000-0000-0000000000d1','50000000-0000-0000-0000-0000000000d1','baseline'),
+ ('60000000-0000-0000-0000-0000000000d2','50000000-0000-0000-0000-0000000000d1','followup');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', true);
+do $$ begin
+  perform delete_assessment('60000000-0000-0000-0000-0000000000d2');
+  insert into results values ('coach : suppression de diagnostic refusée', false);
+exception when others then insert into results values ('coach : suppression de diagnostic refusée', sqlerrm = 'forbidden'); end $$;
+delete from assessments where id = '60000000-0000-0000-0000-0000000000d2';
+insert into results select 'coach : delete direct sans effet', exists (select 1 from assessments where id = '60000000-0000-0000-0000-0000000000d2');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
+do $$ begin
+  perform delete_assessment('60000000-0000-0000-0000-0000000000d1', true);
+  insert into results values ('owner : organisation non supprimée si autre diagnostic', false);
+exception when others then insert into results values ('owner : organisation non supprimée si autre diagnostic', sqlerrm = 'subject_has_other_assessments'); end $$;
+select delete_assessment('60000000-0000-0000-0000-0000000000d2');
+insert into results select 'owner : midline supprimée, baseline intacte',
+  not exists (select 1 from assessments where id = '60000000-0000-0000-0000-0000000000d2')
+  and exists (select 1 from assessments where id = '60000000-0000-0000-0000-0000000000d1');
+insert into results select 'owner : trace d''audit de la suppression',
+  exists (select 1 from audit_log where row_id = '60000000-0000-0000-0000-0000000000d2' and field = 'deleted' and actor_label = 'owner@test');
+select delete_assessment('60000000-0000-0000-0000-0000000000d1', true);
+insert into results select 'owner : dernier diagnostic et organisation supprimés',
+  not exists (select 1 from subjects where id = '50000000-0000-0000-0000-0000000000d1');
+select set_config('request.jwt.claim.sub', '', true);
+do $$ begin
+  perform delete_assessment('60000000-0000-0000-0000-000000000001');
+  insert into results values ('anonyme : suppression refusée', false);
+exception when others then insert into results values ('anonyme : suppression refusée', true); end $$;
+
+-- Facilitateur choisi dans la liste du projet (0024). P3 : owner@test owner, coach1 coach ; P1 : coach2 owner.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', true);
+insert into project_facilitators(id, project_id, name) values
+ ('70000000-0000-0000-0000-0000000000f9','40000000-0000-0000-0000-000000000001','Structure P1');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
+insert into project_facilitators(id, project_id, name) values
+ ('70000000-0000-0000-0000-0000000000f1','40000000-0000-0000-0000-000000000003','Field Catalyst'),
+ ('70000000-0000-0000-0000-0000000000f2','40000000-0000-0000-0000-000000000003','Ancienne structure');
+update project_facilitators set active = false where id = '70000000-0000-0000-0000-0000000000f2';
+insert into subjects(id, project_id, name, email, coach_id, facilitator) values
+ ('50000000-0000-0000-0000-0000000000e1','40000000-0000-0000-0000-000000000003','OSC E','e@test','00000000-0000-0000-0000-00000000000c', null),
+ ('50000000-0000-0000-0000-0000000000e2','40000000-0000-0000-0000-000000000003','OSC F','f@test', null, null);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', true);
+insert into results select 'coach : lit la liste de son projet', (select count(*) from project_facilitators where project_id = '40000000-0000-0000-0000-000000000003') = 2;
+do $$ begin
+  insert into project_facilitators(project_id, name) values ('40000000-0000-0000-0000-000000000003','Ajout coach');
+  insert into results values ('coach : ne modifie pas la liste', false);
+exception when others then insert into results values ('coach : ne modifie pas la liste', true); end $$;
+update subjects set facilitator_id = '70000000-0000-0000-0000-0000000000f1' where id = '50000000-0000-0000-0000-0000000000e1';
+insert into results select 'coach affecté : choisit dans la liste, nom recopié',
+  (select facilitator from subjects where id = '50000000-0000-0000-0000-0000000000e1') = 'Field Catalyst';
+do $$ begin
+  update subjects set facilitator = 'Texte libre' where id = '50000000-0000-0000-0000-0000000000e1';
+  insert into results values ('coach : texte libre refusé', (select facilitator from subjects where id = '50000000-0000-0000-0000-0000000000e1') = 'Field Catalyst');
+exception when others then insert into results values ('coach : texte libre refusé', true); end $$;
+do $$ begin
+  update subjects set facilitator_id = '70000000-0000-0000-0000-0000000000f9' where id = '50000000-0000-0000-0000-0000000000e1';
+  insert into results values ('entrée d''un autre projet refusée', false);
+exception when others then insert into results values ('entrée d''un autre projet refusée', sqlerrm = 'invalid_facilitator'); end $$;
+do $$ begin
+  update subjects set facilitator_id = '70000000-0000-0000-0000-0000000000f2' where id = '50000000-0000-0000-0000-0000000000e1';
+  insert into results values ('entrée désactivée non attribuable', false);
+exception when others then insert into results values ('entrée désactivée non attribuable', sqlerrm = 'invalid_facilitator'); end $$;
+update subjects set facilitator_id = '70000000-0000-0000-0000-0000000000f1' where id = '50000000-0000-0000-0000-0000000000e2';
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
+insert into results select 'coach non affecté : sans effet', (select facilitator_id from subjects where id = '50000000-0000-0000-0000-0000000000e2') is null;
+update project_facilitators set name = 'Field Catalyst Est' where id = '70000000-0000-0000-0000-0000000000f1';
+insert into results select 'owner : renommer met à jour les organisations',
+  (select facilitator from subjects where id = '50000000-0000-0000-0000-0000000000e1') = 'Field Catalyst Est';
+do $$ begin
+  delete from project_facilitators where id = '70000000-0000-0000-0000-0000000000f1';
+  insert into results values ('entrée utilisée : suppression refusée', false);
+exception when others then insert into results values ('entrée utilisée : suppression refusée', true); end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', true);
+insert into results select 'suivi : ne lit pas la liste', (select count(*) from project_facilitators) = 0;
+select set_config('request.jwt.claim.sub', '', true);
+insert into results select 'anonyme : ne lit pas la liste', (select count(*) from project_facilitators) = 0;
+
 -- Pas de « reset role » : dans l'éditeur SQL de Supabase il peut rendre la table temporaire introuvable ; le rôle authenticated la lit déjà
 select test, case when ok then 'OK' else 'ÉCHEC' end as result from results;
 rollback;

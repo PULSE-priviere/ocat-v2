@@ -25,7 +25,6 @@
   "staff": "Team area"
  },
  "entry": {
-  "facilitator": "Facilitator",
   "optional": "(optional)",
   "title": "Start your assessment",
   "default_welcome": "Project {project}. Enter your organisation's name and an email address: we create your file and send you your personal link.",
@@ -142,6 +141,7 @@
   "support_requested": "Support requested"
  },
  "errors": {
+  "load_failed": "Loading failed ({msg}). Try again; if it persists, tell the administrator.",
   "analytics_not_installed": "The Analytics tab needs migration 0017: run supabase/migrations/0017_analytics.sql in Supabase.",
   "title_invalid_link": "Invalid link",
   "title_expired_link": "Link expired",
@@ -193,7 +193,8 @@
   "mail_smtp_error": "Sending over SMTP failed.",
   "mail_smtp_config": "SMTP_USER and SMTP_PASS are not set in the Vercel variables.",
   "midline_url_missing": "The email body must contain {url}.",
-  "midline_text_missing": "Email subject and body are required."
+  "midline_text_missing": "Email subject and body are required.",
+  "subject_has_other_assessments": "This organisation has other assessments: it cannot be deleted."
  },
  "login": {
   "title": "Team sign-in",
@@ -250,7 +251,7 @@
  },
  "cohort": {
   "coach_hint": "Account that can see this record in the application. May stay empty.",
-  "facilitator_hint": "Who supports the organisation: a coach, a structure or another organisation. Editable here (free text).",
+  "facilitator_hint": "Who supports the organisation: picked from the project's facilitator list.",
   "filter_facilitator": "Facilitator",
   "all_facilitators": "All facilitators",
   "no_facilitator": "No facilitator",
@@ -283,7 +284,18 @@
   "stale_link_hint": "Came in through the personal link of someone who was no longer a coach on this project: to assign.",
   "unassigned": "{n} organisation(s) without coach.",
   "unassigned_stale": "{n} organisation(s) without coach, including {s} through a former coach link.",
-  "show_unassigned": "Show organisations to assign"
+  "show_unassigned": "Show organisations to assign",
+  "empty_hidden": "{n} empty record(s) (no answers) left out of the counts.",
+  "show_empty": "Show",
+  "hide_empty": "Hide",
+  "empty_badge": "Empty record",
+  "empty_badge_hint": "No answers, nothing submitted, no coach work: often a duplicate. Left out of the counts.",
+  "wave": "Round",
+  "wave_latest": "Latest assessment of each organisation",
+  "wave_latest_short": "latest",
+  "wave_done": "submitted",
+  "wave_open": "in progress, {c}%",
+  "wave_todo": "not sent yet"
  },
  "needs": {
   "title": "Aggregated needs",
@@ -473,6 +485,11 @@
   "guide_5": "Click “End the session”, then validate and share the plan in the Plan tab. To correct a line, use “Edit”: it reopens the session on that question.",
   "needs_flag": "Needs support",
   "v1": {
+   "more": "More options",
+   "tabs_label": "Session views",
+   "tab_questions": "Questions",
+   "tab_notes": "Notes",
+   "tab_plan": "Plan",
    "entering": "Opening the session",
    "entering_sub": "A shared workspace for the coach and the supported organisation",
    "open_session": "Open the session",
@@ -605,13 +622,18 @@
    "invite": "Activate my account",
    "invite_admin": "Activate my account",
    "submitted": "Open the record",
-   "midline_link": "Open my follow-up assessment"
+   "midline_link": "Open my follow-up assessment",
+   "endline_link": "Open my final assessment"
   },
   "fallback": "If the button does not work, copy this link into your browser:",
   "and": "and",
   "midline_link": {
    "subject": "Your follow-up assessment (midline)",
    "body": "{hello}\n\nA few months ago, {name} completed its baseline assessment. It is now time to take stock: this follow-up assessment measures the progress made since then.\n\nOpen this link to answer, in one or several sittings:\n{url}\n\nKeep this message. Anyone with this link can see your assessment: please do not forward it.\n\n{org}"
+  },
+  "endline_link": {
+   "subject": "Your final assessment (endline)",
+   "body": "{hello}\n\n{name} completed its initial assessment at the start of the programme. The programme is now coming to an end: this final assessment measures the progress made.\n\nOpen this link to answer, in one or several sittings:\n{url}\n\nKeep this message. Anyone with this link can see your assessment: do not forward it.\n\n{org}"
   }
  },
  "profile": {
@@ -710,8 +732,7 @@
  },
  "settings": {
   "facilitator_title": "Facilitator",
-  "facilitator_desc": "Who supports the organisation: a coach, a structure or another organisation (for example a Field Catalyst). Free text, no effect on access rights: used to filter and compare in Cohort and Analytics.",
-  "facilitator_placeholder": "Name of the coach or structure",
+  "facilitator_desc": "Who supports the organisation: picked from the project's facilitator list (Project settings). No effect on access rights: used to filter and compare in Cohort and Analytics, and included in exports.",
   "facilitator_saved": "Saved",
   "link_title": "Organisation's personal link",
   "link_desc": "The organisation opens its assessment with this link. Generating a new link invalidates the old one. Revoking the link cuts access until you generate another.",
@@ -1101,7 +1122,7 @@
   "weak": "Weakest",
   "strong": "Strongest",
   "b5_title": "Comparison by segment",
-  "b5_hint": "Mean of the organisations in each group. Groups of fewer than {n} organisations are indicative (greyed out). Hover over a cell for the value and count.",
+  "b5_hint": "Mean of the organisations in each group. Groups of fewer than {n} organisations are indicative (greyed out). Hover over a cell or focus it with the keyboard for details.",
   "compare_by": "Compare by",
   "indicative": "indicative",
   "by_org_size": "Size",
@@ -1161,7 +1182,15 @@
   "r_na": "Questions with more than {pct}% N/A: flagged and excluded from the top and bottom lists.",
   "r_group": "Groups of fewer than {n} organisations: indicative, never excluded.",
   "r_evolution": "Change over time: only organisations present in both compared assessments.",
-  "r_completion": "Completion = scored questions answered (N/A included) / scored questions."
+  "r_completion": "Completion = scored questions answered (N/A included) / scored questions.",
+  "tip_score": "Score",
+  "tip_provisional": "Provisional value: at least one section is incomplete",
+  "tip_answers": "{n} organisations with answers out of {total}",
+  "tip_support": "{n} support requests",
+  "legend_provisional": "* provisional value (incomplete section)",
+  "flip": "Sections as rows",
+  "tip_low": "Small count (fewer than {n} organisations): interpret with care",
+  "legend_low": "⚠ cell with fewer than {n} scored organisations (small count)"
  },
  "midline": {
   "open": "Send the midline",
@@ -1356,5 +1385,69 @@
   "bad": "The address must start with https://",
   "open": "Follow-up link",
   "open_d": "Open the project’s Airtable view"
+ },
+ "danger": {
+  "title": "Danger zone",
+  "desc": "Delete this assessment to clean up a duplicate or a mistake. Project owners and the administrator only.",
+  "delete_btn": "Delete this assessment ({type})",
+  "modal_title": "Delete the {type} assessment",
+  "lost_intro": "The following will be permanently deleted:",
+  "lost_answers": "the organisation's answers to this assessment;",
+  "lost_coach": "the coach's notes and actions, and the coaching sessions;",
+  "lost_plan": "the support plan for this assessment;",
+  "lost_needs": "the needs linked to these answers;",
+  "lost_link": "the organisation's personal link for this assessment: it will stop working.",
+  "kept_others": "The organisation's other assessments are not affected.",
+  "baseline_warning": "Warning: this is the baseline and the organisation already has a midline or an endline. Comparison with the baseline will no longer be possible.",
+  "airtable": "Rows already sent to Airtable are not deleted: remove them by hand if needed.",
+  "irreversible": "This cannot be undone.",
+  "backup": "Download a backup (CSV)",
+  "also_subject": "This is the only assessment: also delete the organisation.",
+  "type_name": "To confirm, type the organisation's name: {name}",
+  "cancel": "Cancel",
+  "confirm": "Delete the assessment",
+  "confirm_both": "Delete the assessment and the organisation",
+  "done": "Assessment deleted."
+ },
+ "facilitators": {
+  "title": "Project facilitators",
+  "hint": "List from which the team picks each organisation's facilitator: a coach, a structure or another organisation (for example a Field Catalyst). Only owners edit it; organisations neither see nor enter this field.",
+  "empty": "No facilitator yet.",
+  "new": "New facilitator",
+  "none": "None",
+  "inactive": "inactive",
+  "activate": "Reactivate",
+  "deactivate": "Deactivate",
+  "saved": "Saved",
+  "duplicate": "This name is already in the list.",
+  "in_use": "This facilitator is assigned to organisations: deactivate it instead.",
+  "delete_confirm": "Remove “{name}” from the list?",
+  "legacy": "Value typed by hand: “{name}”. Pick the matching entry in the list.",
+  "unknown": "Entry not found in the list."
+ },
+ "endline": {
+  "open": "Send the endline",
+  "close": "Close",
+  "title": "Send the final assessment (endline)",
+  "intro": "Each selected organisation receives a personal link to a new final assessment. A midline is not required. Organisations that already have an endline, or have no valid email address, cannot be selected.",
+  "lang": "Email language",
+  "subject": "Subject",
+  "body": "Email body",
+  "vars": "Variables: {hello} (Hello + contact first name), {name} (organisation name), {url} (the link; keep it alone on its line so it becomes a button), {org} (your organisation).",
+  "reset": "Restore default text",
+  "preview": "Preview (for {name})",
+  "select_all": "Select all ({n})",
+  "select_none": "Deselect all",
+  "selected": "{n} organisation(s) selected out of {total} possible",
+  "col": "Endline",
+  "already": "Endline already sent",
+  "no_email": "No email",
+  "send": "Send to {n} organisation(s)",
+  "confirm": "Send {n} real email(s) now? Each organisation will receive its link to the final assessment.",
+  "progress": "Sending: {done} / {total}",
+  "done": "{n} email(s) sent.",
+  "failed": "Sending stopped ({reason}). {n} organisation(s) remain: send again to resume.",
+  "url_missing": "The body must contain {url}, otherwise the organisation does not get its link.",
+  "none": "No organisation can receive the endline: they all have one already, or have no email address."
  }
 }

@@ -17,6 +17,7 @@ import Recap from '../../../components/staff/Recap';
 import SessionTab from '../../../components/staff/SessionTab';
 import PlanEditor from '../../../components/staff/PlanEditor';
 import SettingsTab from '../../../components/staff/SettingsTab';
+import DangerZone from '../../../components/staff/DangerZone';
 import { useI18n } from '../../../lib/i18n';
 import { useStaff } from '../../../lib/useStaff';
 import { sb, staffApi, fetchIn } from '../../../lib/supabase';
@@ -55,8 +56,9 @@ export default function SubjectPage() {
   useEffect(() => {
     if (!query.id || staff.loading) return;
     (async () => {
-      const { data: s } = await sb().from('subjects')
+      const { data: s, error: e } = await sb().from('subjects')
         .select('*, project:projects(id, name, framework_id, countries, org_types), coach:profiles!subjects_coach_id_fkey(name, first_name, last_name, email)').eq('id', query.id).maybeSingle();
+      if (e) { console.error(e); return setMsg('load_failed:' + e.message); }
       if (!s) return setMsg('forbidden');
       const { data: list } = await sb().from('assessments').select('*').eq('subject_id', s.id);
       const sorted = (list || []).sort((a, b) => EVAL_ORDER.indexOf(a.type) - EVAL_ORDER.indexOf(b.type) || a.created_at.localeCompare(b.created_at));
@@ -145,7 +147,7 @@ export default function SubjectPage() {
           ) : null}
           {current ? <StageBadge stage={stage} date={current.session_date} /> : null}
         </>} />
-      {msg && msg !== 'forbidden' ? <p className="error">{t(`errors.${msg}`)}</p> : null}
+      {msg && msg !== 'forbidden' ? <p className="error">{msg.startsWith('load_failed:') ? t('errors.load_failed', { msg: msg.slice(12) }) : t(`errors.${msg}`)}</p> : null}
 
       <div className="sx-tabs" role="tablist" aria-label={t('stage.title')}>
         {current ? STEPS.map((k, i) => {
@@ -170,10 +172,18 @@ export default function SubjectPage() {
             onCreateAssessment={type => action('create_assessment', { subjectId: subject.id, type })}
             subject={subject} owner={staff.isOwner(subject.project.id)}
             onSubjectUpdate={async patch => {
-              const { error } = await sb().from('subjects').update(patch).eq('id', subject.id);
+              const { data, error } = await sb().from('subjects').update(patch).eq('id', subject.id).select('facilitator, facilitator_id').maybeSingle();
               if (error) throw error;
-              setSubject(s => ({ ...s, ...patch }));
+              if (!data) throw new Error('forbidden');   // aucune ligne modifiée : pas le droit
+              setSubject(s => ({ ...s, ...patch, ...data }));
             }} />
+          {staff.isOwner(subject.project.id) ? (
+            <DangerZone subject={subject} assessment={current} assessments={assessments} bank={bank} answers={answers}
+              onDeleted={r => {
+                if (r?.subject_deleted) return router.push(`/staff?p=${subject.project.id}&tab=cohort`);
+                setCurrent(null); setLink(''); reload();
+              }} />
+          ) : null}
         </>
       ) : view === 'recap' ? (
         <Recap bank={bank} progress={progress} answers={answers} series={series} assessment={current} saveAnswer={saveAnswer}

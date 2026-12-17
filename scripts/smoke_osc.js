@@ -25,6 +25,11 @@ const check = (label, ok) => { console.log(`${ok ? 'OK    ' : 'ÉCHEC '} ${label
   const noNames = await post('/api/public/enter', { slug, name: 'X', email: 'y' + email, consent: true, ...profile });
   check('prénom et nom du contact obligatoires', noNames.status === 400);
 
+  const withFac = await post('/api/public/enter', { slug, name: 'X', firstName: 'A', lastName: 'B', email: 'z' + email, consent: true, facilitator: 'Saisi par l\'organisation', ...profile });
+  check('facilitateur refusé à l\'entrée publique', withFac.status === 400);
+  const pubInfo = await fetch(`${base}/api/public/project?slug=${encodeURIComponent(slug)}`).then(r => r.json()).catch(() => ({}));
+  check('aucune liste de facilitateurs envoyée au public', !('facilitators' in pubInfo));
+
   let d = (await post('/api/osc/load', { token })).json;
   check('nom et prénom du contact enregistrés', d.subject?.contact_first_name === 'Test' && d.subject?.contact_last_name === 'Osc');
   check('9 sections chargées', d.sections?.length === 9);
@@ -50,6 +55,8 @@ const check = (label, ok) => { console.log(`${ok ? 'OK    ' : 'ÉCHEC '} ${label
   check('fiche organisation (pays, type, taille) enregistrée', pr.json.ok === true);
   check('valeur hors liste refusée', (await post('/api/osc/save', { token, op: 'profile', patch: { country: 'mars' } })).status === 400);
   check('prénom vide refusé', (await post('/api/osc/save', { token, op: 'profile', patch: { contact_first_name: ' ' } })).status === 400);
+  check('facilitateur refusé par osc/save', (await post('/api/osc/save', { token, op: 'profile', patch: { facilitator: 'X' } })).status === 403);
+  check('facilitator_id refusé par osc/save', (await post('/api/osc/save', { token, op: 'profile', patch: { facilitator_id: '00000000-0000-0000-0000-000000000000' } })).status === 403);
   await post('/api/osc/save', { token, op: 'deepen', section: '1', value: true });
   await post('/api/osc/save', { token, op: 'deepen', section: '2', value: false });
   d = (await post('/api/osc/load', { token })).json;

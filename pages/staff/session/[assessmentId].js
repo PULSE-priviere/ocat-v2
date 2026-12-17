@@ -34,7 +34,9 @@ export default function SessionPage() {
   const [savingItems, setSavingItems] = useState(false);
   const [msg, setMsg] = useState('');
   const [finishing, setFinishing] = useState(false);
-  const [scope, setScope] = useState('support');   // 'support' : appui demandé ; 'all' : toutes les questions
+  const [scope, setScope] = useState('support');
+  const [moreOpen, setMoreOpen] = useState(false);   // mobile : date, compteur et langue dans un menu « ⋯ »
+  const [pane, setPane] = useState('notes');       // mobile/tablette : onglet affiché (questions | notes | plan)   // 'support' : appui demandé ; 'all' : toutes les questions
   const planTimer = useRef(null);
   const unlocked = useRef(false);   // plan validé/partagé : remis en brouillon après confirmation
 
@@ -190,6 +192,9 @@ export default function SessionPage() {
     router.replace(`/staff/subject/${assessment.subject_id}?tab=session`);
   };
 
+  // Choisir une question (liste ou plan) ramène sur sa note (onglets mobiles)
+  const openQuestion = id => { setSelectedId(id); setPane('notes'); };
+
   if (msg === 'forbidden') return <main className="page"><p className="error">{t('errors.forbidden')}</p></main>;
   if (!assessment || !bank) return (
     <div className="sess-enter" role="status" aria-live="polite">
@@ -214,25 +219,30 @@ export default function SessionPage() {
           <p className="sess-top-eyebrow">{t('session.v1.title')} · {safeStr(project?.name)}</p>
           <h1 className="sess-top-title">{safeStr(subject.name)}</h1>
         </div>
-        <label className="sess-top-date">
-          <span className="muted small">{t('session.v1.date')}</span>
-          <input type="date" value={assessment.session_date || ''} onChange={async e => {
-            const v = e.target.value || null;
-            setAssessment(x => ({ ...x, session_date: v }));
-            await sb().from('assessments').update({ session_date: v }).eq('id', assessmentId);
-          }} />
-        </label>
-        <div className="sess-top-stats muted small">
-          {supportQs.length ? t('session.v1.counter_questions', { n: doneCount, total: supportQs.length }) : t('session.v1.no_support')}
+        <button type="button" className="sess-top-morebtn" aria-label={t('session.v1.more')} aria-expanded={moreOpen} onClick={() => setMoreOpen(v => !v)}>
+          <span aria-hidden="true">⋯</span>
+        </button>
+        <div className={`sess-top-more ${moreOpen ? 'open' : ''}`}>
+          <label className="sess-top-date">
+            <span className="muted small">{t('session.v1.date')}</span>
+            <input type="date" value={assessment.session_date || ''} onChange={async e => {
+              const v = e.target.value || null;
+              setAssessment(x => ({ ...x, session_date: v }));
+              await sb().from('assessments').update({ session_date: v }).eq('id', assessmentId);
+            }} />
+          </label>
+          <div className="sess-top-stats muted small">
+            {supportQs.length ? t('session.v1.counter_questions', { n: doneCount, total: supportQs.length }) : t('session.v1.no_support')}
+          </div>
+          <LangToggle />
         </div>
-        <LangToggle />
         {allCovered
           ? <button type="button" className="btn primary sess-top-finish" onClick={finishSession} disabled={finishing}>{t('session.v1.finish')}</button>
           : <button type="button" className="btn sess-top-finish" onClick={pauseSession} disabled={finishing}>{t('session.v1.pause')}</button>}
       </header>
 
-      <div className="sess-canvas">
-        <SessionAgenda bank={bank} answers={answers} questions={navQs} scope={scope} onScope={setScope} selectedId={selectedId} onSelect={setSelectedId} />
+      <div className={`sess-canvas pane-${pane}`}>
+        <SessionAgenda bank={bank} answers={answers} questions={navQs} scope={scope} onScope={setScope} selectedId={selectedId} onSelect={openQuestion} />
         <SessionNotes key={noteRev} question={selected} answer={selected ? answers[selected.id] : null} section={section}
           due={selected ? (plan.items.find(i => i.questionId === selected.id)?.due || '') : ''}
           onSaveAnswer={patch => selected && saveQuestion(selected, patch)}
@@ -243,8 +253,16 @@ export default function SessionPage() {
           hasPrev={curIdx > 0} hasNext={curIdx >= 0 && curIdx < navQs.length - 1}
           position={curIdx + 1} total={navQs.length} />
         <SessionRecap items={recapItems} bank={bank} answers={answers} onReorder={reorder} onToggleKept={toggleKept}
-          selectedId={selectedId} onSelect={setSelectedId} />
+          selectedId={selectedId} onSelect={openQuestion} />
       </div>
+
+      <nav className="sess-tabs" aria-label={t('session.v1.tabs_label')}>
+        {[['questions', t('session.v1.tab_questions'), navQs.length], ['notes', t('session.v1.tab_notes'), null], ['plan', t('session.v1.tab_plan'), recapItems.length]].map(([k, label, n]) => (
+          <button key={k} type="button" className={pane === k ? 'on' : ''} aria-pressed={pane === k} onClick={() => setPane(k)}>
+            {label}{n ? <span className="sess-tab-n">{n}</span> : null}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

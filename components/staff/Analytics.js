@@ -23,13 +23,14 @@ import DataSections from './analytics/DataSections';
 
 // Filtre → paramètre d'URL
 const PARAM = { type: 'type', facilitator: 'fac', coach: 'coach', org_size: 'size', org_type: 'otype', mode: 'mode', country: 'country' };
-const VIEW_PARAMS = ['ip', 'seg', 'evo', 'sec', 'sort'];
+const VIEW_PARAMS = ['ip', 'seg', 'evo', 'sec', 'sort', 'flip'];
 
 export default function Analytics({ project }) {
   const { t, lang } = useI18n();
   const router = useRouter();
   const [raw, setRaw] = useState(null);
   const [error, setError] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);   // téléphone : filtres repliés derrière un bouton
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -91,10 +92,15 @@ export default function Analytics({ project }) {
 
   const n = view.records.length;
   const filterKeys = PROFILE_KEYS.filter(k => k !== 'country' || model.options.country.length > 1);
+  const nActive = filterKeys.filter(k => filters[k]).length + (filters.inProgress ? 1 : 0);
   const active = Object.values(PARAM).some(p => str(p)) || VIEW_PARAMS.some(p => str(p));
   return (
     <div className="analytics">
       <div className="afilters" role="group" aria-label={t('analytics.filters')}>
+        <button type="button" className="btn small afilters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(v => !v)}>
+          {t('analytics.filters')}{nActive ? <span className="afilters-n">{nActive}</span> : null} <span aria-hidden="true">{filtersOpen ? '⌃' : '⌄'}</span>
+        </button>
+        <div className={`afilters-fields ${filtersOpen ? 'open' : ''}`}>
         <label>{t('analytics.f_type')}
           <select value={filters.type} onChange={e => setFilter('type', e.target.value)}>
             {model.types.map(k => <option key={k} value={k}>{t(`eval.${k}`)}</option>)}
@@ -109,6 +115,7 @@ export default function Analytics({ project }) {
           </label>
         ))}
         <label className="acheck"><input type="checkbox" checked={filters.inProgress} onChange={e => setParams({ ip: e.target.checked ? '1' : '' })} />{t('analytics.f_in_progress')}</label>
+        </div>
         <span className="grow" />
         <span className={`acount ${n < CFG.minGroup ? 'warn' : ''}`} aria-live="polite">
           <b>{n}</b> {t('analytics.orgs_selected')}
@@ -128,7 +135,8 @@ export default function Analytics({ project }) {
             onSort={v => setParams({ sort: v === 'score' ? 'score' : '' })} onPick={id => { setParams({ sec: id }); document.getElementById('a-questions')?.scrollIntoView({ behavior: 'smooth' }); }} />
           <QuestionTable view={view} table={tabs.questions} ctx={ctx} section={str('sec')} onSection={id => setParams({ sec: id })} />
           <TopFlop view={view} table={tabs.topflop} ctx={ctx} />
-          <SegmentHeatmap view={view} table={tabs.segments} ctx={ctx} onBy={v => setParams({ seg: v === 'org_size' ? '' : v })} />
+          <SegmentHeatmap view={view} table={tabs.segments} ctx={ctx} onBy={v => setParams({ seg: v === 'org_size' ? '' : v })}
+            flip={str('flip') === '1'} onFlip={v => setParams({ flip: v ? '1' : '' })} />
           {model.types.length >= 2 ? <Evolution view={view} table={tabs.evolution} ctx={ctx} onTo={v => setParams({ evo: v })} /> : null}
           <DataQuality view={view} table={tabs.quality} ctx={ctx} />
           <DataSections view={view} ctx={ctx} />

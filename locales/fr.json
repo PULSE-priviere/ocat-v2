@@ -25,7 +25,6 @@
   "staff": "Espace équipe"
  },
  "entry": {
-  "facilitator": "Facilitateur",
   "optional": "(facultatif)",
   "title": "Commencer votre diagnostic",
   "default_welcome": "Projet {project}. Indiquez le nom de votre organisation et une adresse e-mail : nous créons votre dossier et vous envoyons votre lien personnel.",
@@ -142,6 +141,7 @@
   "support_requested": "Appui demandé"
  },
  "errors": {
+  "load_failed": "Le chargement a échoué ({msg}). Réessayez ; si cela persiste, prévenez l'administrateur.",
   "analytics_not_installed": "L'onglet Analytics demande la migration 0017 : exécutez supabase/migrations/0017_analytics.sql dans Supabase.",
   "title_invalid_link": "Lien non valide",
   "title_expired_link": "Lien expiré",
@@ -193,7 +193,8 @@
   "mail_smtp_error": "L'envoi par SMTP a échoué.",
   "mail_smtp_config": "SMTP_USER et SMTP_PASS ne sont pas renseignés dans les variables Vercel.",
   "midline_url_missing": "Le corps de l'e-mail doit contenir {url}.",
-  "midline_text_missing": "Le sujet et le corps de l'e-mail sont obligatoires."
+  "midline_text_missing": "Le sujet et le corps de l'e-mail sont obligatoires.",
+  "subject_has_other_assessments": "Cette organisation a d'autres diagnostics : elle ne peut pas être supprimée."
  },
  "login": {
   "title": "Connexion de l'équipe",
@@ -250,7 +251,7 @@
  },
  "cohort": {
   "coach_hint": "Compte qui voit cette fiche dans l'application. Peut rester vide.",
-  "facilitator_hint": "Qui accompagne l'organisation : un coach, une structure ou une autre organisation. Modifiable ici (texte libre).",
+  "facilitator_hint": "Qui accompagne l'organisation : choisi dans la liste des facilitateurs du projet.",
   "filter_facilitator": "Facilitateur",
   "all_facilitators": "Tous les facilitateurs",
   "no_facilitator": "Sans facilitateur",
@@ -283,7 +284,18 @@
   "stale_link_hint": "Entrée par le lien personnel d'une personne qui n'était plus coach du projet : à affecter.",
   "unassigned": "{n} organisation(s) sans coach.",
   "unassigned_stale": "{n} organisation(s) sans coach, dont {s} entrée(s) par le lien d'un ex-coach.",
-  "show_unassigned": "Voir les organisations à affecter"
+  "show_unassigned": "Voir les organisations à affecter",
+  "empty_hidden": "{n} dossier(s) vide(s) (aucune réponse) exclu(s) des compteurs.",
+  "show_empty": "Afficher",
+  "hide_empty": "Masquer",
+  "empty_badge": "Dossier vide",
+  "empty_badge_hint": "Aucune réponse, rien de soumis, aucun travail du coach : souvent un doublon. Exclu des compteurs.",
+  "wave": "Vague",
+  "wave_latest": "Dernier diagnostic de chaque organisation",
+  "wave_latest_short": "dernière",
+  "wave_done": "soumis",
+  "wave_open": "en cours, {c} %",
+  "wave_todo": "pas encore envoyé"
  },
  "needs": {
   "title": "Besoins agrégés",
@@ -473,6 +485,11 @@
   "guide_5": "Cliquez sur « Terminer la séance », puis validez et partagez le plan dans l’onglet Plan. Pour corriger une ligne, utilisez « Modifier » : il rouvre la séance sur la bonne question.",
   "needs_flag": "Besoin d'accompagnement",
   "v1": {
+   "more": "Plus d'options",
+   "tabs_label": "Vues de la séance",
+   "tab_questions": "Questions",
+   "tab_notes": "Note",
+   "tab_plan": "Plan",
    "entering": "Ouverture de la séance",
    "entering_sub": "Un espace de travail partagé entre le coach et la structure accompagnée",
    "open_session": "Ouvrir la séance",
@@ -605,13 +622,18 @@
    "invite": "Activer mon compte",
    "invite_admin": "Activer mon compte",
    "submitted": "Ouvrir la fiche",
-   "midline_link": "Ouvrir mon diagnostic de suivi"
+   "midline_link": "Ouvrir mon diagnostic de suivi",
+   "endline_link": "Ouvrir mon diagnostic final"
   },
   "fallback": "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
   "and": "et",
   "midline_link": {
    "subject": "Votre diagnostic de suivi (midline)",
    "body": "{hello}\n\nIl y a quelques mois, {name} a réalisé son diagnostic initial. Le moment est venu de faire le point : ce diagnostic de suivi permet de mesurer le chemin parcouru depuis.\n\nOuvrez ce lien pour y répondre, en une ou plusieurs fois :\n{url}\n\nGardez ce message. Toute personne qui a ce lien peut voir votre diagnostic : ne le transférez pas.\n\n{org}"
+  },
+  "endline_link": {
+   "subject": "Votre diagnostic final (endline)",
+   "body": "{hello}\n\n{name} a réalisé son diagnostic initial au début de l'accompagnement. Celui-ci touche à sa fin : ce diagnostic final permet de mesurer le chemin parcouru.\n\nOuvrez ce lien pour y répondre, en une ou plusieurs fois :\n{url}\n\nGardez ce message. Toute personne qui a ce lien peut voir votre diagnostic : ne le transférez pas.\n\n{org}"
   }
  },
  "profile": {
@@ -710,8 +732,7 @@
  },
  "settings": {
   "facilitator_title": "Facilitateur",
-  "facilitator_desc": "Qui accompagne l'organisation : un coach, une structure ou une autre organisation (par exemple un Field Catalyst). Texte libre, sans effet sur les droits d'accès : il sert à filtrer et comparer dans Cohorte et Analytics.",
-  "facilitator_placeholder": "Nom du coach ou de la structure",
+  "facilitator_desc": "Qui accompagne l'organisation : choisi dans la liste des facilitateurs du projet (Paramètres du projet). Sans effet sur les droits d'accès : il sert à filtrer et comparer dans Cohorte et Analytics, et figure dans les exports.",
   "facilitator_saved": "Enregistré",
   "link_title": "Lien personnel de l'organisation",
   "link_desc": "L'organisation ouvre son diagnostic avec ce lien. Générer un nouveau lien invalide l'ancien. Révoquer le lien coupe l'accès jusqu'à ce que vous en génériez un autre.",
@@ -1101,7 +1122,7 @@
   "weak": "Plus faibles",
   "strong": "Plus fortes",
   "b5_title": "Comparaison par segment",
-  "b5_hint": "Moyenne des organisations de chaque groupe. Groupes de moins de {n} organisations : indicatifs (grisés). Survolez une cellule pour la valeur et l'effectif.",
+  "b5_hint": "Moyenne des organisations de chaque groupe. Groupes de moins de {n} organisations : indicatifs (grisés). Survolez une cellule ou placez-y le focus au clavier pour le détail.",
   "compare_by": "Comparer par",
   "indicative": "indicatif",
   "by_org_size": "Taille",
@@ -1161,7 +1182,15 @@
   "r_na": "Questions à plus de {pct} % de N/A : signalées et exclues du top et du flop.",
   "r_group": "Groupe de moins de {n} organisations : indicatif, jamais exclu.",
   "r_evolution": "Évolution : seules les organisations présentes aux deux évaluations comparées.",
-  "r_completion": "Complétude = questions notées répondues (N/A compris) / questions notées."
+  "r_completion": "Complétude = questions notées répondues (N/A compris) / questions notées.",
+  "tip_score": "Score",
+  "tip_provisional": "Valeur provisoire : au moins une section incomplète",
+  "tip_answers": "{n} organisations avec réponse sur {total}",
+  "tip_support": "{n} appuis demandés",
+  "legend_provisional": "* valeur provisoire (section incomplète)",
+  "flip": "Sections en lignes",
+  "tip_low": "Effectif faible (moins de {n} organisations) : à interpréter avec prudence",
+  "legend_low": "⚠ case de moins de {n} organisations avec score (effectif faible)"
  },
  "midline": {
   "open": "Envoyer le midline",
@@ -1356,5 +1385,69 @@
   "bad": "L’adresse doit commencer par https://",
   "open": "Lien de suivi",
   "open_d": "Ouvrir la vue Airtable du projet"
+ },
+ "danger": {
+  "title": "Zone de danger",
+  "desc": "Supprimer ce diagnostic pour nettoyer un doublon ou une erreur. Réservé aux owners du projet et à l'administrateur.",
+  "delete_btn": "Supprimer ce diagnostic ({type})",
+  "modal_title": "Supprimer le diagnostic {type}",
+  "lost_intro": "Seront définitivement supprimés :",
+  "lost_answers": "les réponses de l'organisation à ce diagnostic ;",
+  "lost_coach": "les notes et actions du coach, et les séances d'accompagnement ;",
+  "lost_plan": "le plan d'accompagnement de ce diagnostic ;",
+  "lost_needs": "les besoins liés à ces réponses ;",
+  "lost_link": "le lien personnel de l'organisation pour ce diagnostic : il cessera de fonctionner.",
+  "kept_others": "Les autres diagnostics de l'organisation ne sont pas touchés.",
+  "baseline_warning": "Attention : c'est la baseline, et l'organisation a déjà une midline ou une endline. La comparaison avec la baseline ne sera plus possible.",
+  "airtable": "Les lignes déjà envoyées vers Airtable ne sont pas supprimées : à retirer à la main si besoin.",
+  "irreversible": "Cette action est irréversible.",
+  "backup": "Télécharger une sauvegarde (CSV)",
+  "also_subject": "C'est le seul diagnostic : supprimer aussi l'organisation.",
+  "type_name": "Pour confirmer, tapez le nom de l'organisation : {name}",
+  "cancel": "Annuler",
+  "confirm": "Supprimer le diagnostic",
+  "confirm_both": "Supprimer le diagnostic et l'organisation",
+  "done": "Diagnostic supprimé."
+ },
+ "facilitators": {
+  "title": "Facilitateurs du projet",
+  "hint": "Liste dans laquelle l'équipe choisit le facilitateur de chaque organisation : un coach, une structure ou une autre organisation (par exemple un Field Catalyst). Seuls les owners la modifient ; les organisations ne voient ni ne saisissent ce champ.",
+  "empty": "Aucun facilitateur pour l'instant.",
+  "new": "Nouveau facilitateur",
+  "none": "Aucun",
+  "inactive": "désactivé",
+  "activate": "Réactiver",
+  "deactivate": "Désactiver",
+  "saved": "Enregistré",
+  "duplicate": "Ce nom est déjà dans la liste.",
+  "in_use": "Ce facilitateur est attribué à des organisations : désactivez-le plutôt.",
+  "delete_confirm": "Supprimer « {name} » de la liste ?",
+  "legacy": "Valeur saisie à la main : « {name} ». Choisissez l'entrée correspondante dans la liste.",
+  "unknown": "Entrée introuvable dans la liste."
+ },
+ "endline": {
+  "open": "Envoyer l'endline",
+  "close": "Fermer",
+  "title": "Envoyer le diagnostic final (endline)",
+  "intro": "Chaque organisation choisie reçoit un lien personnel vers un nouveau diagnostic final. Il n'est pas nécessaire d'avoir fait un midline. Les organisations qui ont déjà un endline, ou sans adresse e-mail valide, ne peuvent pas être choisies.",
+  "lang": "Langue de l'e-mail",
+  "subject": "Sujet",
+  "body": "Corps de l'e-mail",
+  "vars": "Variables : {hello} (Bonjour + prénom du contact), {name} (nom de l'organisation), {url} (le lien, à laisser seul sur sa ligne : il devient un bouton), {org} (votre organisation).",
+  "reset": "Rétablir le texte par défaut",
+  "preview": "Aperçu (pour {name})",
+  "select_all": "Tout sélectionner ({n})",
+  "select_none": "Tout désélectionner",
+  "selected": "{n} organisation(s) sélectionnée(s) sur {total} possibles",
+  "col": "Endline",
+  "already": "Endline déjà envoyé",
+  "no_email": "Pas d'e-mail",
+  "send": "Envoyer à {n} organisation(s)",
+  "confirm": "Envoyer {n} e-mail(s) réels maintenant ? Chaque organisation recevra son lien vers le diagnostic final.",
+  "progress": "Envoi en cours : {done} / {total}",
+  "done": "{n} e-mail(s) envoyé(s).",
+  "failed": "L'envoi s'est arrêté ({reason}). {n} organisation(s) restent à traiter : relancez l'envoi pour les reprendre.",
+  "url_missing": "Le corps doit contenir {url}, sinon l'organisation ne reçoit pas son lien.",
+  "none": "Aucune organisation ne peut recevoir l'endline : toutes en ont déjà un, ou n'ont pas d'adresse e-mail."
  }
 }

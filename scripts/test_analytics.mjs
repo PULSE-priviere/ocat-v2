@@ -115,4 +115,49 @@ ok('CSV : virgule décimale et pourcentages', () => {
   assert.equal(rows[0][4], 'analytics.col_na (%)');
 });
 ok('table Organisations : une ligne par organisation retenue', () => assert.equal(tabs.orgs.rows.length, 12));
+
+// Carte des segments : chaque case suit lib/scoring.js (sectionDisplay / globalDisplay), provisoire marquée, aucune section libre
+{
+  const { sectionProgress, sectionDisplay, globalDisplay } = await import('../lib/scoring.js');
+  const vi = A.buildView(model, { ...F, inProgress: true }, { segBy: 'org_size' });
+  const avg = xs => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 100) / 100 : null);
+  const expect = (recs, get) => { const d = recs.map(get).filter(x => x.value !== null); return { value: avg(d.map(x => x.value)), provisional: d.some(x => x.provisional), n: d.length }; };
+  ok('carte des segments : chaque case = calcul de lib/scoring.js', () => {
+    for (const [key, recs] of [...Object.entries(Object.groupBy(vi.records, r => r.profile.org_size)), ['__all', vi.records]]) {
+      const row = key === '__all' ? vi.segments.total : vi.segments.rows.find(r => r.key === key);
+      for (const s of model.sections) {
+        const e = expect(recs, r => sectionDisplay(sectionProgress([s], model.questions, r.answers)[0]));
+        assert.deepEqual({ value: row.cells[s.id].value, provisional: row.cells[s.id].provisional, n: row.cells[s.id].n }, e, `${key} ${s.id}`);
+      }
+      const g = expect(recs, r => globalDisplay(sectionProgress(model.sections, model.questions, r.answers)));
+      assert.deepEqual({ value: row.globalCell.value, provisional: row.globalCell.provisional, n: row.globalCell.n }, g, `${key} global`);
+    }
+  });
+  const r620 = vi.segments.rows.find(r => r.key === '6-20');
+  ok('section incomplète : case provisoire (6-20, S1)', () => { assert.equal(r620.cells.s1.provisional, true); assert.equal(r620.cells.s2.provisional, false); });
+  ok('effectif et appuis par case (1-5, S1 : 1 organisation avec score sur 2 (o2 tout N/A), 1 appui)', () => {
+    const c = vi.segments.rows.find(r => r.key === '1-5').cells.s1; assert.equal(c.total, 2); assert.equal(c.n, 1); assert.equal(c.support, 1);
+  });
+  ok('segments par taille dans l’ordre des choix, non renseigné en dernier', () => {
+    const fake = ['50+', '', '21-50', '6-20', '1-5'].map(org_size => ({ ...vi.records[0], profile: { ...vi.records[0].profile, org_size } }));
+    assert.deepEqual(A.segments(fake, model, 'org_size').rows.map(r => r.key), ['1-5', '6-20', '21-50', '50+', A.NONE]);
+  });
+  ok('comparaison par taille : chaque case = moyenne des scores individuels des organisations de la taille', () => {
+    for (const key of ['1-5', '6-20', '21-50', '50+']) {
+      const row = vi.segments.rows.find(r => r.key === key); if (!row) continue;
+      for (const s of model.sections) {
+        const vals = vi.records.filter(r => r.profile.org_size === key).map(r => r.display?.[s.id]?.value).filter(x => x !== null && x !== undefined);
+        assert.equal(row.cells[s.id].n, vals.length, `${key} ${s.id} n`);
+        assert.equal(row.cells[s.id].value, A.mean(vals), `${key} ${s.id} moyenne`);
+        assert.equal(row.cells[s.id].low, vals.length > 0 && vals.length < A.CFG.minCell, `${key} ${s.id} effectif faible`);
+      }
+    }
+  });
+  ok('export des segments : score et effectif par section', () => {
+    const tb = A.tables(vi, { t: k => k, lang: 'fr', label: (_, v) => v }).segments;
+    const i = tb.columns.findIndex(c => c.name === 'n S1' || c.label === 'n S1' || Object.values(c).includes('n S1'));
+    assert.ok(i > 0, 'colonne n S1'); const r = tb.rows.find(x => x[0] === '1-5'); assert.equal(r[i], 1);
+  });
+  ok('aucune case pour une section libre', () => [...vi.segments.rows, vi.segments.total].forEach(r => assert.equal(r.cells.s4, undefined)));
+}
 console.log(`\n${n} vérifications réussies`);

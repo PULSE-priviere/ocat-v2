@@ -8,16 +8,39 @@ import { useI18n } from '../../lib/i18n';
 import { sb, staffApi } from '../../lib/supabase';
 import { safeStr, safeNum } from '../../lib/safe';
 import { fullName, contactName } from '../../lib/names';
-import { STAGE_TAB } from '../../lib/stage';
 import { StageBadge } from './StageBadge';
 import LinkBox from '../LinkBox';
 import SearchBox from '../SearchBox';
 import Icon from '../Icon';
 import PageHeader from './PageHeader';
 import { Popover, MoreMenu, Modal } from './Popover';
+import { FacilitatorSelect, useFacilitators } from './Facilitators';
 import { matches } from '../../lib/search';
 import { countryName } from '../../lib/countries';
 import MidlineSend, { midlineStatus } from './MidlineSend';
+import { EVAL_ORDER } from '../../lib/scoring';
+
+const WAVE_LABEL = { baseline: 'Baseline', followup: 'Midline', endline: 'Endline' };
+
+// Vagues de l'organisation en mini-barre d'étapes : ✓ soumise (violet plein), ◐ en cours (avec %), ○ pas encore.
+// steps : les vagues à montrer (Baseline et Endline toujours ; Midline seulement si le projet en a).
+function Waves({ row, steps }) {
+  const { t } = useI18n();
+  return (
+    <span className="sx-steps">
+      {steps.map(k => {
+        const w = row.waves?.[k];
+        const st = !w ? 'todo' : w.assessment.status !== 'in_progress' ? 'done' : 'open';
+        const tip = `${WAVE_LABEL[k]} · ${st === 'todo' ? t('cohort.wave_todo') : st === 'done' ? t('cohort.wave_done') : t('cohort.wave_open', { c: w.completion })}`;
+        return (
+          <span key={k} className={`sx-step ${st}`} title={tip} aria-label={tip}>
+            <i aria-hidden="true">{st === 'done' ? '✓' : ''}</i>{WAVE_LABEL[k]}{st === 'open' ? <b>{w.completion} %</b> : null}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 // Groupes d'étapes du contrôle segmenté (les étapes détaillées restent visibles dans la colonne Étape)
 export const STAGE_GROUPS = {
@@ -110,23 +133,21 @@ function CoachModal({ row, coaches, onSave, onClose }) {
   );
 }
 
-function FacilitatorModal({ row, known, onSave, onClose }) {
+function FacilitatorModal({ row, list, onSave, onClose }) {
   const { t } = useI18n();
-  const [v, setV] = useState(row.subject.facilitator || '');
+  const [v, setV] = useState(row.subject.facilitator_id || null);
   const [busy, setBusy] = useState(false);
-  const clean = v.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const legacy = !row.subject.facilitator_id ? row.subject.facilitator : null;
   return (
     <Modal title={`${t('ux.set_facilitator')} · ${safeStr(row.subject.name)}`} onClose={onClose}>
-      <form className="form" onSubmit={async e => { e.preventDefault(); setBusy(true); await onSave(row.subject.id, clean || null); setBusy(false); onClose(); }}>
+      <form className="form" onSubmit={async e => { e.preventDefault(); setBusy(true); await onSave(row.subject.id, v); setBusy(false); onClose(); }}>
         <p className="sx-help">{t('cohort.facilitator_hint')}</p>
         <label>{t('cohort.facilitator')}
-          <input list="cohort-facilitators" value={v} maxLength={120} placeholder="—" onChange={e => setV(e.target.value)} autoComplete="off" />
+          <FacilitatorSelect list={list} value={v} legacy={legacy} onChange={setV} />
         </label>
-        <datalist id="cohort-facilitators">{known.map(f => <option key={f} value={f} />)}</datalist>
         <div className="sx-modal-foot">
-          {row.subject.facilitator ? <button type="button" className="sx-link danger" onClick={() => setV('')}>{t('ux.clear')}</button> : null}
           <span className="grow" />
-          <button type="button" className="btn" onClick={onClose}>{t('ux.cancel')}</button><button className="btn primary" aria-busy={busy} disabled={busy}>{t('common.save')}</button>
+          <button type="button" className="btn" onClick={onClose}>{t('ux.cancel')}</button><button className="btn primary" aria-busy={busy} disabled={busy || (v === (row.subject.facilitator_id || null) && !legacy)}>{t('common.save')}</button>
         </div>
       </form>
     </Modal>
@@ -146,14 +167,21 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [midline, setMidline] = useState(false);          // panneau d'envoi du midline (owner)
+  const [endline, setEndline] = useState(false);          // panneau d'envoi de l'endline (owner)
+  const [wave, setWave] = useState('');                    // '' = dernier diagnostic ; sinon baseline | followup | endline
   const [picked, setPicked] = useState(() => new Set());
   const [bulk, setBulk] = useState(false);                 // changement de coach en masse (owner) : démission, rééquilibrage
   const [bulkCoach, setBulkCoach] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
   const [editing, setEditing] = useState(null);            // { kind: 'coach' | 'fac', row }
+  const [showEmpty, setShowEmpty] = useState(false);       // dossiers vides (0 réponse) : masqués et hors compteurs par défaut
+  const emptyCount = cohort.rows.filter(r => r.empty).length;
 
   // Le filtre par coach n'existe que pour les owners et l'administrateur
-  const base = cohort.rows
+  // Avec une vague choisie, chaque ligne montre ce diagnostic-là (progression, étape, score) ; sans elle, l'organisation est masquée
+  const viewRows = wave ? cohort.rows.filter(r => r.waves[wave]).map(r => ({ ...r, ...r.waves[wave], current: r.waves[wave].assessment })) : cohort.rows;
+  const base = viewRows
+    .filter(r => showEmpty || !r.empty)
     .filter(r => !owner || !coachFilter || (coachFilter === 'none' ? !r.subject.coach_id : r.subject.coach_id === coachFilter))
     .filter(r => !facFilter || (facFilter === 'none' ? !r.subject.facilitator : r.subject.facilitator === facFilter))
     .filter(r => matches(query, [r.subject.name, r.subject.email, contactName(r.subject), countryName(r.subject.country, lang), r.subject.facilitator]));
@@ -177,10 +205,14 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   };
   const toggleMode = mode => {
     setPicked(new Set());
-    if (mode === 'bulk') { setBulk(!bulk); setMidline(false); } else { setMidline(!midline); setBulk(false); }
+    setBulk(mode === 'bulk' ? !bulk : false);
+    setMidline(mode === 'midline' ? !midline : false);
+    setEndline(mode === 'endline' ? !endline : false);
   };
-  const setFacilitator = async (subjectId, facilitator) => {
-    const { error: e } = await sb().from('subjects').update({ facilitator }).eq('id', subjectId);
+  // Choix dans la liste du projet ; « aucun » efface aussi une valeur historique. La base recopie le nom.
+  const setFacilitator = async (subjectId, facilitatorId) => {
+    const patch = facilitatorId ? { facilitator_id: facilitatorId } : { facilitator_id: null, facilitator: null };
+    const { error: e } = await sb().from('subjects').update(patch).eq('id', subjectId);
     if (e) setError('forbidden'); else reload();
   };
   const create = async e => {
@@ -189,17 +221,25 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
     catch (err) { setError(err.message); }
     setBusy(false);
   };
-  // Facilitateur (texte libre : un coach, une structure, une autre organisation) : distinct du coach, qui porte les droits d'accès
+  // Facilitateur (liste du projet : un coach, une structure, une autre organisation) : distinct du coach, qui porte les droits d'accès
+  const facList = useFacilitators(readOnly ? null : project.id).list;
   const facilitators = [...new Set(cohort.rows.map(r => r.subject.facilitator).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const unassigned = cohort.rows.filter(r => !r.subject.coach_id).length;
   const staleLinks = cohort.rows.filter(r => !r.subject.coach_id && r.subject.entry_coach_id).length;
 
-  const all = cohort.rows;
+  const all = cohort.rows.filter(r => !r.empty);
   const submitted = all.filter(r => r.current && r.current.status !== 'in_progress').length;
+  // Par vague : soumis / ouverts (ex. « Baseline 29/79 · Endline 3/12 »)
+  const waveSummary = EVAL_ORDER.filter(k => all.some(r => r.waves[k])).length > 1 ? EVAL_ORDER.map(k => {
+    const has = all.filter(r => r.waves[k]);
+    return has.length ? `${WAVE_LABEL[k]} ${has.filter(r => r.waves[k].assessment.status !== 'in_progress').length}/${has.length}` : null;
+  }).filter(Boolean).join(' · ') : '';
+  const waveSteps = EVAL_ORDER.filter(k => k !== 'followup' || cohort.rows.some(r => r.waves.followup));
   const avg = all.length ? Math.round(all.reduce((a, r) => a + r.completion, 0) / all.length) : 0;
-  const href = r => `/staff/subject/${r.subject.id}?tab=${STAGE_TAB[r.stage]}`;
+  const href = r => `/staff/subject/${r.subject.id}?tab=recap`; // la fiche s'ouvre toujours sur le récapitulatif
   const seeCoach = owner || readOnly;
-  const selecting = owner && (midline || bulk);
+  const selecting = owner && (midline || endline || bulk);
+  const sendWave = endline ? 'endline' : 'followup';
   const cols = [selecting ? '28px' : null, 'minmax(0, 3fr)', seeCoach ? 'minmax(0, 1.2fr)' : null, 'minmax(0, 1.2fr)', '140px', '190px', '70px', readOnly ? null : '40px'].filter(Boolean).join(' ');
   const coachName = id => { const c = coaches.find(x => x.id === id); return c ? fullName(c) : null; };
   const openRow = (e, r) => {
@@ -210,11 +250,12 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
   return (
     <>
       <PageHeader title={t('staff.tab_cohort')}
-        sub={t('ux.cohort_sub', { n: all.length, s: submitted, c: avg })}
+        sub={[t('ux.cohort_sub', { n: all.length, s: submitted, c: avg }), waveSummary].filter(Boolean).join(' · ')}
         actions={<>
           {readOnly || !(owner || (staff.roles?.[project.id] || []).includes('coach')) ? null : <SharePopover project={project} staff={staff} owner={owner} />}
           {owner ? <button type="button" className="btn" aria-pressed={bulk} onClick={() => toggleMode('bulk')}>{t('cohort.bulk_open')}</button> : null}
           {owner ? <button type="button" className="btn" aria-pressed={midline} onClick={() => toggleMode('midline')}>{t('midline.open')}</button> : null}
+          {owner ? <button type="button" className="btn" aria-pressed={endline} onClick={() => toggleMode('endline')}>{t('endline.open')}</button> : null}
           {owner ? <button type="button" className="btn primary" onClick={() => { setCreated(''); setAdding(true); }}>+ {t('cohort.add_osc')}</button> : null}
         </>} />
 
@@ -237,6 +278,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
           </div>
         </section>
       ) : null}
+      {owner && endline ? <MidlineSend wave="endline" project={project} rows={cohort.rows} picked={picked} setPicked={setPicked} onClose={() => setEndline(false)} reload={reload} /> : null}
       {owner && midline ? <MidlineSend project={project} rows={cohort.rows} picked={picked} setPicked={setPicked} onClose={() => setMidline(false)} reload={reload} /> : null}
 
       {all.length > 0 ? (
@@ -249,6 +291,10 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
           </div>
           <span className="grow" />
           <SearchBox value={query} onChange={setQuery} placeholder={t('ux.search_org')} />
+          <FilterButton label={t('cohort.wave')} value={wave} onChange={setWave} options={[
+            { value: '', label: t('cohort.wave_latest'), short: t('cohort.wave_latest_short') },
+            ...EVAL_ORDER.map(k => ({ value: k, label: `${WAVE_LABEL[k]} (${cohort.rows.filter(r => !r.empty && r.waves[k]).length})`, short: WAVE_LABEL[k] })),
+          ]} />
           {seeCoach ? (
             <FilterButton label={t('ux.coach')} value={coachFilter} onChange={setCoachFilter} options={[
               { value: '', label: t('cohort.all_coaches'), short: t('ux.all_m') },
@@ -265,6 +311,9 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
           ) : null}
         </div>
       ) : null}
+      {emptyCount > 0 ? (
+        <p className="sx-help">{t('cohort.empty_hidden', { n: emptyCount })} <button type="button" className="sx-link accent" onClick={() => setShowEmpty(v => !v)}>{t(showEmpty ? 'cohort.hide_empty' : 'cohort.show_empty')}</button></p>
+      ) : null}
       {owner && unassigned > 0 && coachFilter !== 'none' ? (
         <p className="callout">{t(staleLinks ? 'cohort.unassigned_stale' : 'cohort.unassigned', { n: unassigned, s: staleLinks })} <button type="button" className="sx-link accent" onClick={() => setCoachFilter('none')}>{t('cohort.show_unassigned')}</button></p>
       ) : null}
@@ -274,7 +323,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
         <div className="sx-table">
           <div className="sx-table-in">
             <div className="sx-tr sx-th" style={{ gridTemplateColumns: cols }}>
-              {selecting ? <div title={t(bulk ? 'cohort.bulk_col' : 'midline.col')}>✓</div> : null}
+              {selecting ? <div title={t(bulk ? 'cohort.bulk_col' : `${endline ? 'endline' : 'midline'}.col`)}>✓</div> : null}
               <div>{t('cohort.osc')}</div>{seeCoach ? <div title={t('cohort.coach_hint')}>{t('ux.coach')}</div> : null}<div title={t('cohort.facilitator_hint')}>{t('cohort.facilitator')}</div>
               <div>{t('coach.col_questionnaire')}</div><div>{t('cohort.col_stage')}</div><div style={{ textAlign: 'right' }}>{t('ux.score')}</div>{readOnly ? null : <div />}
             </div>
@@ -283,15 +332,17 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
               return (
                 <div key={r.subject.id} className={`sx-tr ${readOnly ? '' : 'click'}`} style={{ gridTemplateColumns: cols }} onClick={e => openRow(e, r)}>
                   {selecting ? (() => {
-                    const st = bulk ? 'ok' : midlineStatus(r);
-                    if (st !== 'ok') return <div title={t(`midline.${st}`)} className="sx-faint">–</div>;
+                    const st = bulk ? 'ok' : midlineStatus(r, sendWave);
+                    if (st !== 'ok') return <div title={t(`${endline ? 'endline' : 'midline'}.${st}`)} className="sx-faint">–</div>;
                     const on = picked.has(r.subject.id);
-                    return <div><input type="checkbox" aria-label={`${t(bulk ? 'cohort.bulk_col' : 'midline.col')} · ${safeStr(r.subject.name)}`} checked={on}
+                    return <div><input type="checkbox" aria-label={`${t(bulk ? 'cohort.bulk_col' : `${endline ? 'endline' : 'midline'}.col`)} · ${safeStr(r.subject.name)}`} checked={on}
                       onChange={() => setPicked(p => { const n = new Set(p); on ? n.delete(r.subject.id) : n.add(r.subject.id); return n; })} /></div>;
                   })() : null}
                   <div className="sx-cell-main">
                     {readOnly ? <b>{safeStr(r.subject.name)}</b> : <Link data-tour="cohort-org" href={href(r)}>{safeStr(r.subject.name)}</Link>}
                     <small>{[contactName(r.subject), safeStr(r.subject.email), countryName(r.subject.country, lang)].filter(Boolean).join(' · ')}</small>
+                    <Waves row={r} steps={waveSteps} />
+                    {r.empty ? <small className="sx-warnline" title={t('cohort.empty_badge_hint')}>{t('cohort.empty_badge')}</small> : null}
                   </div>
                   {readOnly ? <div className="sx-cell-main">{coach || <span className="sx-faint">{t('cohort.no_coach')}</span>}</div> : owner ? (
                     <div className="sx-cell-main"><button type="button" className={`sx-cellbtn ${coach ? '' : 'sx-ghost'}`} title={t('ux.assign_coach')} onClick={() => setEditing({ kind: 'coach', row: r })}>{coach || t('cohort.no_coach')}</button>
@@ -318,7 +369,7 @@ export default function Cohort({ project, staff, cohort, coaches, owner, readOnl
       {rows.some(r => r.globalProvisional) ? <p className="sx-help">{t('sheet.provisional_note')}</p> : null}
 
       {editing?.kind === 'coach' ? <CoachModal row={editing.row} coaches={coaches} onSave={assign} onClose={() => setEditing(null)} /> : null}
-      {editing?.kind === 'fac' ? <FacilitatorModal row={editing.row} known={facilitators} onSave={setFacilitator} onClose={() => setEditing(null)} /> : null}
+      {editing?.kind === 'fac' ? <FacilitatorModal row={editing.row} list={facList} onSave={setFacilitator} onClose={() => setEditing(null)} /> : null}
       {adding ? (
         <Modal title={t('cohort.add_osc')} onClose={() => setAdding(false)}>
           {created ? (
