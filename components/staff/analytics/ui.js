@@ -12,16 +12,11 @@ export const fmtDiff = (v, lang) => (v === null || v === undefined ? '—' : `${
 export const BAND_COLORS = { b1: '#D64545', b2: '#E2A33B', b3: '#8CC084', b4: '#3F9A63' };
 export const CODE_COLORS = { '1': '#D64545', '2': '#E2A33B', '3': '#3F9A63', NA: '#CBD2D9' };
 export const bandColor = v => (v === null || v === undefined ? '#CBD2D9' : BAND_COLORS[bandOf(v)]);
-// Fond de cellule continu (carte de chaleur) : teintes claires pour que le texte reste lisible
-const STOPS = [[1, [246, 201, 196]], [2, [251, 231, 189]], [3, [196, 230, 207]]];
-export function heatColor(v) {
-  if (v === null || v === undefined) return 'transparent';
-  const x = Math.max(1, Math.min(3, v));
-  const [a, b] = x <= 2 ? [STOPS[0], STOPS[1]] : [STOPS[1], STOPS[2]];
-  const k = (x - a[0]) / (b[0] - a[0]);
-  const c = a[1].map((ch, i) => Math.round(ch + (b[1][i] - ch) * k));
-  return `rgb(${c.join(',')})`;
-}
+// Fond de cellule de la carte de chaleur : une teinte claire par tranche de score (CFG.bands), pour que le texte reste lisible.
+// La couleur n'est jamais seule : la case affiche aussi la valeur et un symbole de tranche (BAND_MARKS).
+export const BAND_TINTS = { b1: '#F6C9C4', b2: '#FBE7BD', b3: '#DCEFD9', b4: '#C4E6CF' };
+export const BAND_MARKS = { b1: '▼', b2: '▽', b3: '△', b4: '▲' };
+export const heatColor = v => (v === null || v === undefined ? 'transparent' : BAND_TINTS[bandOf(v)]);
 
 // Mini-barre empilée 1 / 2 / 3 (et N/A en gris)
 export function Distribution({ counts, withNa = true }) {

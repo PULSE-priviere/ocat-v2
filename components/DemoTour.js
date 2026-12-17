@@ -5,6 +5,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useI18n } from '../lib/i18n';
+import { sb } from '../lib/supabase';
 
 // ---- ÉTAPES (modifiables) ----
 // target : sélecteur CSS, ou liste de sélecteurs (le premier trouvé est utilisé) ; null = étape d'information
@@ -21,25 +22,50 @@ export const STEPS_ORG = [
   { target: null, action: 'next', text: 'C’est tout pour le parcours organisation !' },
 ];
 
+// optional : étape sautée d'elle-même si la cible n'existe pas (droits différents, pas de midline…)
 export const STEPS_COACH = [
-  { target: null, action: 'next', text: 'Bienvenue dans l’espace équipe. On vous guide de la liste des projets jusqu’au plan d’accompagnement.' },
-  { target: ['[data-tour="side-projects"]', '[data-tour="demo-project"]'], action: 'click', text: 'Cliquez ici pour ouvrir la liste des projets.' },
-  { target: ['[data-tour="demo-project"]', '[data-tour="project-card"]', '[data-tour="side-project"]'], action: 'click', text: 'Ouvrez le projet fictif « Projet démo ».' },
-  { target: '[data-tour="side-cohort"]', action: 'click', text: 'La vue d’ensemble du projet : chiffres clés et raccourcis. Cliquez ici pour ouvrir la cohorte.' },
-  { target: '[data-tour="cohort-org"]', action: 'next', text: 'La cohorte : toutes les organisations du projet et l’avancement de leur diagnostic.' },
-  { target: '[data-tour="side-needs"]', action: 'click', text: 'Cliquez ici pour voir les besoins d’accompagnement repérés.' },
-  { target: '[data-tour="side-team"]', action: 'click', text: 'Cliquez ici pour voir l’équipe du projet (coachs, responsables).' },
-  { target: '[data-tour="side-cohort"]', action: 'click', text: 'Revenez à la cohorte.' },
+  { target: null, action: 'next', text: 'Bienvenue sur OCAT ! Ce tuto vous fait visiter la plateforme sur un projet fictif, « Démo ». Suivez le cercle orange : il montre où cliquer. Vous pouvez le relancer à tout moment avec l’icône « ? » en haut à droite.' },
+  { target: ['[data-tour="side-projects"]', '[data-tour="demo-project"]'], action: 'click', optional: true, text: 'Cliquez ici pour ouvrir la liste des projets.' },
+  { target: ['[data-tour="demo-project"]'], action: 'click', text: 'Ouvrez le projet « Démo » : vingt organisations fictives, avec leurs diagnostics.' },
+  { target: '[data-tour="side-overview"]', action: 'next', text: 'La vue d’ensemble du projet : chiffres clés, avancement et raccourcis.' },
+  { target: '[data-tour="side-cohort"]', action: 'click', text: 'Cliquez ici pour ouvrir la cohorte.' },
+  { target: '[data-tour="cohort-org"]', action: 'next', text: 'La cohorte : chaque organisation avec ses vagues de diagnostic (Baseline, puis Midline) et leur avancement. Filtres et recherche en haut de la liste.' },
+  { target: '[data-tour="side-analytics"]', action: 'click', optional: true, text: 'Passons aux analytics : cliquez ici.' },
+  { target: '.afilters', action: 'next', optional: true, text: 'Filtrez par vague, taille, type d’organisation… Tous les graphiques se recalculent aussitôt.' },
+  { target: '#a-key', action: 'next', optional: true, text: 'Les chiffres clés de la sélection : nombre d’organisations, score moyen, besoins d’accompagnement.' },
+  { target: '#a-sections', action: 'next', optional: true, text: 'La maturité par section : on voit d’un coup d’œil les points forts et les points faibles de la cohorte.' },
+  { target: '#a-segments', action: 'next', optional: true, text: 'La carte des segments compare les groupes (par taille, par type…). Survolez une case pour le détail ; ⚠ signale un groupe de moins de 3 organisations.' },
+  { target: '#a-evolution', action: 'next', optional: true, text: 'L’évolution Baseline → Midline : les progrès des organisations entre deux vagues.' },
+  { target: '.afilters .btn.primary', action: 'next', optional: true, text: 'Tout s’exporte en un clic dans un classeur Excel, une feuille par tableau.' },
+  { target: '[data-tour="side-cohort"]', action: 'click', text: 'Revenons à la cohorte pour suivre une organisation.' },
   { target: '[data-tour="cohort-org"]', action: 'click', text: 'Cliquez sur une organisation pour ouvrir sa fiche.' },
-  { target: '[data-tour="subject-tab-recap"]', action: 'click', text: 'Le récapitulatif : résultats du diagnostic et points d’attention.' },
-  { target: '[data-tour="subject-tab-session"]', action: 'click', text: 'Cliquez ici pour préparer et mener la séance avec l’organisation.' },
-  { target: '[data-tour="subject-tab-plan"]', action: 'click', text: 'Cliquez ici pour ouvrir le plan d’accompagnement.' },
-  { target: ['[data-tour="plan-pdf"]', '[data-tour="plan-word"]'], action: 'next', text: 'Le plan s’exporte en PDF ou en Word pour être partagé. Fin du tuto !' },
+  { target: '[data-tour="subject-tab-recap"]', action: 'next', text: 'La fiche s’ouvre sur le récapitulatif : les résultats du diagnostic de l’organisation.' },
+  { target: '[data-tour="recap-profile"]', action: 'next', text: 'Le profil par section : chaque barre montre la répartition des réponses (1, 2, 3, non applicable) et, à droite, le score de la section.' },
+  { target: '[data-tour="recap-radar"]', action: 'click', text: 'Cliquez sur « Radar » pour voir le même profil sous forme de toile.' },
+  { target: '[data-tour="recap-profile"]', action: 'next', text: 'Le radar : forces et faiblesses de l’organisation d’un coup d’œil.' },
+  { target: '[data-tour="recap-bars"]', action: 'click', text: 'Revenez aux barres.' },
+  { target: '[data-tour="recap-section"] summary', action: 'click', text: 'Plus bas, les réponses section par section. Cliquez sur une section pour la déplier.' },
+  { target: '[data-tour="recap-section"][open]', action: 'next', text: 'Chaque réponse, avec les besoins d’accompagnement demandés par l’organisation et ses commentaires. C’est la base de la séance.' },
+  { target: '[data-tour="subject-tab-session"]', action: 'click', text: 'Cliquez ici pour préparer la séance d’accompagnement.' },
+  { target: 'a[href^="/staff/session/"]', action: 'click', text: 'Ouvrez la séance : c’est l’écran à utiliser pendant l’échange avec l’organisation.' },
+  { target: '.sess-agenda', action: 'next', text: 'À gauche, l’ordre du jour : les questions où l’organisation a demandé un accompagnement, section par section.' },
+  { target: '.sess-pill', action: 'click', text: 'Cliquez sur une question pour l’aborder.' },
+  { target: '.sess-stage', action: 'next', text: 'Au centre, prenez vos notes, fixez l’action à mener, le responsable et l’échéance. Tout s’enregistre automatiquement.' },
+  { target: '.sess-recap', action: 'next', text: 'À droite, le récapitulatif des actions retenues : glissez pour les ordonner, décochez pour en écarter une. Il devient le plan d’accompagnement.' },
+  { target: '.sess-top-finish', action: 'next', text: 'Une fois la séance finie, cliquez « Terminer » (ou « Mettre en pause » pour reprendre plus tard).' },
+  { target: '.sess-exit', action: 'click', text: 'Sortons de la séance : cliquez sur la croix.' },
+  { target: '[data-tour="subject-tab-plan"]', action: 'click', text: 'Cliquez ici pour ouvrir le plan d’accompagnement issu de la séance.' },
+  { target: ['[data-tour="plan-pdf"]', '[data-tour="plan-word"]'], action: 'next', text: 'Le plan se relit, se valide puis s’exporte en PDF ou en Word pour être partagé avec l’organisation. Fin de la visite, bonne découverte !' },
 ];
 
 const TOURS = { org: STEPS_ORG, coach: STEPS_COACH };
 const KEY = 'ocat_tour';
 const URL_KEY = 'ocat_tour_org_url';
+const SEEN_KEY = 'ocat_tour_seen_'; // + id de l'utilisateur : le tuto démarre seul à sa première connexion
+const LOADING = '.sx-loader, .sx-fullload, .sess-enter, [aria-busy="true"]';
+const MAX_WAIT = 20; // ≈ 5 s sans cible une fois la page chargée
+const MAX_TOTAL = 100; // ≈ 25 s au plus, même si un indicateur de chargement reste affiché
+const OPTIONAL_WAIT = 12; // ≈ 3 s, puis une étape facultative est sautée
 const ORANGE = '#f97316';
 
 const visible = (el) => el && el.getClientRects().length > 0;
@@ -68,21 +94,51 @@ export default function DemoTour() {
   const [rect, setRect] = useState(null);
   const [waited, setWaited] = useState(0);
   const target = useRef(null);
+  const [nudge, setNudge] = useState(false); // clic sur une cible « à regarder » : rappel du bouton Suivant
+  const total = useRef(0); // ticks écoulés depuis le début de l'étape, chargement compris
 
   useEffect(() => {
     try { const s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (s && TOURS[s.tour]) setState(s); } catch {}
     setOrgUrl(localStorage.getItem(URL_KEY) || '');
   }, []);
 
+  // Première connexion à l'espace équipe : le parcours coach démarre une seule fois par utilisateur
+  useEffect(() => {
+    if (!staffPage || router.pathname.startsWith('/staff/session')) return;
+    let off = false;
+    sb().auth.getSession().then(({ data }) => {
+      const uid = data?.session?.user?.id;
+      if (off || !uid || localStorage.getItem(SEEN_KEY + uid) || sessionStorage.getItem(KEY)) return;
+      localStorage.setItem(SEEN_KEY + uid, new Date().toISOString());
+      sessionStorage.setItem(KEY, JSON.stringify({ tour: 'coach', step: 0 }));
+      setState({ tour: 'coach', step: 0 });
+    }).catch(() => {});
+    return () => { off = true; };
+  }, [staffPage]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const steps = state ? TOURS[state.tour] : [];
   const cur = state ? steps[state.step] : null;
+  const stepRef = useRef(null);
+  stepRef.current = state ? state.step : null;
 
   const go = useCallback((tour, n) => {
     if (!tour || n < 0 || n >= TOURS[tour].length) { sessionStorage.removeItem(KEY); setState(null); setRect(null); return; }
-    const s = { tour, step: n };
+    // urls : page où chaque étape a été vue, pour pouvoir y revenir si l'on s'est perdu
+    let urls = {};
+    try { const o = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (o && o.tour === tour) urls = o.urls || {}; } catch {}
+    const s = { tour, step: n, urls };
     sessionStorage.setItem(KEY, JSON.stringify(s));
-    setState(s); setRect(null); setWaited(0);
+    setState(s); setRect(null); setWaited(0); setNudge(false); total.current = 0;
   }, []);
+
+  // Retour à la dernière page connue d'une étape précédente (ou de celle-ci)
+  const back = () => {
+    const urls = state.urls || {};
+    for (let k = state.step; k >= 0; k--) {
+      if (urls[k] && urls[k] !== router.asPath) { go(state.tour, k); router.push(urls[k]); return; }
+    }
+    go(state.tour, Math.max(0, state.step - 1));
+  };
 
   const startOrg = () => {
     const url = orgUrl.trim();
@@ -105,19 +161,60 @@ export default function DemoTour() {
         const r = el.getBoundingClientRect();
         if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
         setRect({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height });
-      } else { setRect(null); setWaited((w) => w + 1); }
+        setState(st => {
+          if (!st || st.step !== stepRef.current || (st.urls || {})[st.step] === window.location.pathname + window.location.search) return st;
+          const n = { ...st, urls: { ...(st.urls || {}), [st.step]: window.location.pathname + window.location.search } };
+          sessionStorage.setItem(KEY, JSON.stringify(n));
+          return n;
+        });
+      } else {
+        total.current += 1;
+        setRect(null);
+        // Page en cours de chargement : on attend sans compter
+        if (!Array.from(document.querySelectorAll(LOADING)).some(visible) || total.current > MAX_TOTAL) setWaited((w) => w + 1);
+      }
     };
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
+  }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Changement de page : on repart d'un délai d'attente complet
+  useEffect(() => {
+    const reset = () => { setWaited(0); total.current = 0; };
+    router.events.on('routeChangeStart', reset);
+    router.events.on('routeChangeComplete', reset);
+    return () => { router.events.off('routeChangeStart', reset); router.events.off('routeChangeComplete', reset); };
+  }, [router.events]);
+
+  // Étape facultative absente (droits, pas de midline…) : on passe d'elle-même
+  useEffect(() => {
+    if (cur && cur.optional && !rect && waited > OPTIONAL_WAIT) { go(state.tour, state.step + 1); return; }
+    // Désynchronisé (page déjà passée à la suite, clic manqué pendant un chargement) : si la cible de l'étape suivante
+    // est à l'écran et pas celle-ci, on avance d'une étape
+    const next = state && steps[state.step + 1];
+    if (cur && cur.target && !rect && waited > 3 && next && next.target && findTarget(next.target)) go(state.tour, state.step + 1);
+  }, [cur, rect, waited, state, go]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Étape « Suivant » : la cible est seulement montrée ; un clic dessus (lien vers une fiche, par ex.) ne quitte pas la page
+  useEffect(() => {
+    if (!cur || cur.action !== 'next' || !cur.target) return;
+    const block = (e) => {
+      const el = target.current;
+      if (el && el.contains(e.target)) { e.preventDefault(); e.stopPropagation(); setNudge(true); }
+    };
+    document.addEventListener('click', block, true);
+    return () => document.removeEventListener('click', block, true);
   }, [cur]);
 
   // Clic réel sur la cible → étape suivante
   useEffect(() => {
     if (!cur || cur.action !== 'click') return;
     const onClick = (e) => {
-      const el = target.current;
-      if (el && el.contains(e.target)) setTimeout(() => go(state.tour, state.step + 1), 60);
+      // N'importe quel élément qui correspond (toutes les organisations de la liste, pas seulement celle entourée)
+      const sels = Array.isArray(cur.target) ? cur.target : [cur.target];
+      const hit = (target.current && target.current.contains(e.target)) || sels.some(sel => e.target.closest && e.target.closest(sel));
+      if (hit) setTimeout(() => go(state.tour, state.step + 1), 60);
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
@@ -130,7 +227,7 @@ export default function DemoTour() {
   const bubble = rect
     ? { left: Math.min(Math.max(rect.x - 160, 12), W - 332), top: below ? rect.y + size / 2 + 14 : Math.max(12, rect.y - size / 2 - 160) }
     : { left: '50%', top: '38%', transform: 'translateX(-50%)' };
-  const lost = cur && cur.target && !rect && waited > 8; // ≈ 2 s sans cible
+  const lost = cur && cur.target && !rect && !cur.optional && waited > MAX_WAIT;
 
   return (
     <>
@@ -140,11 +237,14 @@ export default function DemoTour() {
           <div className="dt-bubble" style={bubble} role="dialog" aria-live="polite">
             <div className="dt-step">{state.tour === 'org' ? 'Organisation' : 'Coach'} · étape {state.step + 1} / {steps.length}</div>
             <div className="dt-text">{cur.text}</div>
-            {cur.target && !rect && <div className="dt-hint">{lost ? 'Élément introuvable sur cette page.' : 'Chargement…'}</div>}
+            {nudge && <div className="dt-hint dt-nudge">Pas besoin de cliquer ici pour l’instant : cliquez sur « Suivant ».</div>}
+            {cur.target && !rect && <div className="dt-hint">{lost ? 'Cette étape se trouve sur une autre page.' : 'Chargement…'}</div>}
             <div className="dt-row">
               <button className="dt-btn" onClick={() => go(null)}>Quitter</button>
               <span style={{ display: 'flex', gap: 6 }}>
-                {state.step > 0 && <button className="dt-btn" onClick={() => go(state.tour, state.step - 1)}>Retour</button>}
+                {lost
+                  ? <button className="dt-btn" onClick={back}>Revenir à la bonne page</button>
+                  : state.step > 0 && <button className="dt-btn" onClick={() => go(state.tour, state.step - 1)}>Retour</button>}
                 {(cur.action === 'next' || lost) && (
                   <button className="dt-btn dt-main" onClick={() => go(state.tour, state.step + 1)}>
                     {state.step === steps.length - 1 ? 'Terminer' : cur.action === 'next' ? 'Suivant' : 'Passer'}
@@ -164,7 +264,7 @@ export default function DemoTour() {
             </div>
           ) : null}
           <div className="dt-step">Choisir un parcours</div>
-          <button className="dt-choice" onClick={startCoach}><b>Parcours coach</b><span>Espace équipe → projet → fiche → plan</span></button>
+          <button className="dt-choice" onClick={startCoach}><b>Visite guidée</b><span>Projet Démo → cohorte → analytics → séance → plan</span></button>
           <div className="dt-choice dt-org">
             <b>Parcours organisation</b>
             {router.asPath.startsWith('/a/')
@@ -190,6 +290,7 @@ export default function DemoTour() {
         .dt-menu.dt-top{left:auto;right:16px;bottom:auto;top:64px;max-height:calc(100vh - 80px);overflow:auto}
         .dt-help p{margin:0 0 6px;font-size:13px;line-height:1.5;color:#44403C;white-space:pre-line}
         .dt-step{font-size:11px;color:${ORANGE};font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+        .dt-nudge{color:${ORANGE};font-weight:600}
         .dt-hint{margin-top:6px;font-size:12px;color:#6b7280}
         .dt-row{display:flex;justify-content:space-between;margin-top:12px;gap:8px}
         .dt-btn{background:#f3f4f6;color:#374151;border:0;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
