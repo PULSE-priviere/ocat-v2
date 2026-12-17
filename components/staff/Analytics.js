@@ -30,6 +30,7 @@ export default function Analytics({ project }) {
   const router = useRouter();
   const [raw, setRaw] = useState(null);
   const [error, setError] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);   // téléphone : filtres repliés derrière un bouton
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -91,10 +92,15 @@ export default function Analytics({ project }) {
 
   const n = view.records.length;
   const filterKeys = PROFILE_KEYS.filter(k => k !== 'country' || model.options.country.length > 1);
+  const nActive = filterKeys.filter(k => filters[k]).length + (filters.inProgress ? 1 : 0);
   const active = Object.values(PARAM).some(p => str(p)) || VIEW_PARAMS.some(p => str(p));
   return (
     <div className="analytics">
       <div className="afilters" role="group" aria-label={t('analytics.filters')}>
+        <button type="button" className="btn small afilters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(v => !v)}>
+          {t('analytics.filters')}{nActive ? <span className="afilters-n">{nActive}</span> : null} <span aria-hidden="true">{filtersOpen ? '⌃' : '⌄'}</span>
+        </button>
+        <div className={`afilters-fields ${filtersOpen ? 'open' : ''}`}>
         <label>{t('analytics.f_type')}
           <select value={filters.type} onChange={e => setFilter('type', e.target.value)}>
             {model.types.map(k => <option key={k} value={k}>{t(`eval.${k}`)}</option>)}
@@ -109,6 +115,7 @@ export default function Analytics({ project }) {
           </label>
         ))}
         <label className="acheck"><input type="checkbox" checked={filters.inProgress} onChange={e => setParams({ ip: e.target.checked ? '1' : '' })} />{t('analytics.f_in_progress')}</label>
+        </div>
         <span className="grow" />
         <span className={`acount ${n < CFG.minGroup ? 'warn' : ''}`} aria-live="polite">
           <b>{n}</b> {t('analytics.orgs_selected')}
