@@ -4,6 +4,7 @@ import { isCountry } from '../../../lib/countries';
 import { syncAssessmentsSafe } from '../../../lib/airtableSync';
 import { inBackground } from '../../../lib/background';
 import appConfig from '../../../app.config';
+import { cleanOrgProfile } from '../../../lib/orgProfile';
 
 
 export default async function handler(req, res) {
@@ -13,6 +14,7 @@ export default async function handler(req, res) {
   if (error) return fail(res, error === 'expired_link' ? 410 : 404, error);
   if (a.status === 'locked') return fail(res, 423, 'locked');
   const { op } = req.body;
+  let saved = null;   // valeurs enregistrées (normalisées), renvoyées pour la fiche
 
   if (op === 'answer') {
     const { questionId, code, support, valueText } = req.body;
@@ -76,13 +78,18 @@ export default async function handler(req, res) {
       if (v && !appConfig.profileOptions[f].includes(v)) return fail(res, 400, 'invalid_profile');
       out[f] = v;
     }
+    // Profil de l'organisation (facultatif) : mêmes règles qu'à l'entrée ; la dernière sauvegarde l'emporte
+    const prof = cleanOrgProfile(patch);
+    if (prof.error) return fail(res, 400, 'invalid_org_profile');
+    Object.assign(out, prof.out);
     if (!Object.keys(out).length) return fail(res, 400, 'invalid_form');
     const { error: e } = await db.from('subjects').update(out).eq('id', a.subjects.id);
     if (e) return fail(res, 500, 'server_error');
+    saved = out;
     await inBackground(syncAssessmentsSafe(db, [a.id], { timeoutMs: 8000 }));   // la fiche modifiée est renvoyée à Airtable, sans faire attendre
   } else return fail(res, 400, 'invalid_form');
 
   // Le lien se prolonge à chaque réponse enregistrée
   await db.from('assessments').update({ token_expires_at: tokenExpiry() }).eq('id', a.id);
-  res.json({ ok: true });
+  res.json(saved ? { ok: true, saved } : { ok: true });
 }

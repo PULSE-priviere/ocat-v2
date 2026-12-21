@@ -194,7 +194,8 @@
   "mail_smtp_config": "SMTP_USER et SMTP_PASS ne sont pas renseignés dans les variables Vercel.",
   "midline_url_missing": "Le corps de l'e-mail doit contenir {url}.",
   "midline_text_missing": "Le sujet et le corps de l'e-mail sont obligatoires.",
-  "subject_has_other_assessments": "Cette organisation a d'autres diagnostics : elle ne peut pas être supprimée."
+  "subject_has_other_assessments": "Cette organisation a d'autres diagnostics : elle ne peut pas être supprimée.",
+  "invalid_org_profile": "Vérifiez le profil de l'organisation : année entre 1900 et cette année, nombres de 0 à 999, textes dans la limite de caractères."
  },
  "login": {
   "title": "Connexion de l'équipe",
@@ -652,7 +653,14 @@
    "email": "E-mail",
    "country": "Pays",
    "org_type": "Type de structure",
-   "org_size": "Taille (nombre d'employés)"
+   "org_size": "Taille (nombre d'employés)",
+   "founded_year": "Année de création",
+   "history": "Historique",
+   "budget_band": "Budget annuel moyen géré (en euros)",
+   "main_funders": "Principaux bailleurs",
+   "projects_done": "Projets réalisés (nombre)",
+   "projects_ongoing": "Projets en cours (nombre)",
+   "projects_ongoing_list": "Projets en cours (liste)"
   },
   "opt": {
    "org_type": {
@@ -671,8 +679,25 @@
     "6-20": "6 à 20",
     "21-50": "21 à 50",
     "50+": "Plus de 50"
+   },
+   "budget_band": {
+    "lt10k": "Moins de 10 000 €",
+    "10k-50k": "10 000 à 50 000 €",
+    "50k-250k": "50 000 à 250 000 €",
+    "250k-1m": "250 000 à 1 M€",
+    "gt1m": "Plus de 1 M€"
    }
-  }
+  },
+  "hint": {
+   "history": "Origine, mission, grandes étapes",
+   "projects_ongoing_list": "Un projet par ligne"
+  },
+  "about_title": "À propos de votre organisation",
+  "about_hint": "Facultatif : vous pourrez compléter plus tard.",
+  "no_personal": "Ne saisissez pas d'informations personnelles sur des individus.",
+  "chars": "{n} / {max} caractères",
+  "card_title": "Profil de l'organisation",
+  "declared": "Déclaré par l'organisation"
  },
  "dashboard": {
   "title": "Dashboard de {name}",

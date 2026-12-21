@@ -194,7 +194,8 @@
   "mail_smtp_config": "SMTP_USER and SMTP_PASS are not set in the Vercel variables.",
   "midline_url_missing": "The email body must contain {url}.",
   "midline_text_missing": "Email subject and body are required.",
-  "subject_has_other_assessments": "This organisation has other assessments: it cannot be deleted."
+  "subject_has_other_assessments": "This organisation has other assessments: it cannot be deleted.",
+  "invalid_org_profile": "Check the organization profile: year between 1900 and this year, numbers from 0 to 999, texts within the character limit."
  },
  "login": {
   "title": "Team sign-in",
@@ -652,7 +653,14 @@
    "email": "Email",
    "country": "Country",
    "org_type": "Type of organisation",
-   "org_size": "Size (number of employees)"
+   "org_size": "Size (number of employees)",
+   "founded_year": "Year founded",
+   "history": "History",
+   "budget_band": "Average annual budget managed (in euros)",
+   "main_funders": "Main funders",
+   "projects_done": "Projects completed (number)",
+   "projects_ongoing": "Ongoing projects (number)",
+   "projects_ongoing_list": "Ongoing projects (list)"
   },
   "opt": {
    "org_type": {
@@ -671,8 +679,25 @@
     "6-20": "6 to 20",
     "21-50": "21 to 50",
     "50+": "More than 50"
+   },
+   "budget_band": {
+    "lt10k": "Under €10,000",
+    "10k-50k": "€10,000 to €50,000",
+    "50k-250k": "€50,000 to €250,000",
+    "250k-1m": "€250,000 to €1M",
+    "gt1m": "Over €1M"
    }
-  }
+  },
+  "hint": {
+   "history": "Origin, mission, key milestones",
+   "projects_ongoing_list": "One project per line"
+  },
+  "about_title": "About your organization",
+  "about_hint": "Optional: you can complete it later.",
+  "no_personal": "Do not enter personal information about individuals.",
+  "chars": "{n} / {max} characters",
+  "card_title": "Organization profile",
+  "declared": "Declared by the organization"
  },
  "dashboard": {
   "title": "{name} dashboard",

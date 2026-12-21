@@ -7,6 +7,7 @@ import { inBackground } from '../../../lib/background';
 import appConfig from '../../../app.config';
 import { orgTypesOf } from '../../../lib/orgTypes';
 import { resolveCoach } from '../../../lib/coachAssign';
+import { cleanOrgProfile } from '../../../lib/orgProfile';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return fail(res, 405, 'method');
@@ -31,6 +32,9 @@ export default async function handler(req, res) {
   const cc = String(country || (list.length === 1 ? list[0] : '')).toUpperCase();
   if (!isCountry(cc) || (list.length && !list.includes(cc))
     || !orgTypesOf(p).some(x => x.key === orgType) || !appConfig.profileOptions.org_size.includes(orgSize)) return fail(res, 400, 'invalid_entry_profile');
+  // « À propos de votre organisation » : tout est facultatif, mais une valeur fournie doit être valide
+  const prof = cleanOrgProfile(body.profile || {});
+  if (prof.error) return fail(res, 400, 'invalid_org_profile');
   if (await rateLimited(db, 'public_entry', ip)) return fail(res, 429, 'too_many_attempts');
 
   // E-mail déjà connu : nouveau lien envoyé à cette adresse uniquement, rien n'est affiché
@@ -47,7 +51,7 @@ export default async function handler(req, res) {
 
   const { coach, entryCoach } = await resolveCoach(db, p, { coachLink, coachId });
   const { data: subj, error: e1 } = await db.from('subjects')
-    .insert({ project_id: p.id, name: cleanName, contact_first_name: first, contact_last_name: last, email: cleanEmail, coach_id: coach, entry_coach_id: entryCoach, origin: 'public', country: cc, org_type: orgType, org_size: orgSize }).select('id').single();
+    .insert({ project_id: p.id, name: cleanName, contact_first_name: first, contact_last_name: last, email: cleanEmail, coach_id: coach, entry_coach_id: entryCoach, origin: 'public', country: cc, org_type: orgType, org_size: orgSize, ...prof.out }).select('id').single();
   if (e1) return fail(res, 500, 'server_error');
   const token = newToken();
   const { data: asm, error: e2 } = await db.from('assessments')

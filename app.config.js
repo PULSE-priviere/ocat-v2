@@ -50,6 +50,14 @@ const appConfig = {
     org_type: ['association', 'ngo', 'cooperative', 'social_enterprise', 'foundation', 'chamber_of_commerce', 'network', 'public_institution', 'company'],
     org_size: ['1-5', '6-20', '21-50', '50+'],
   },
+  // Profil déclaratif de l'organisation (facultatif, hors scores). Libellés : profile.opt.budget_band.* dans locales/*.json
+  // Budget annuel moyen géré, en euros (la devise figure dans les libellés)
+  orgProfile: {
+    budgetBands: ['lt10k', '10k-50k', '50k-250k', '250k-1m', 'gt1m'],
+    minYear: 1900,
+    maxCount: 999,
+    maxLen: { history: 1000, main_funders: 300, projects_ongoing_list: 500 },
+  },
   // Graphiques montrés à l'OSC pendant qu'elle répond. Aucun chiffre de score n'est affiché.
   oscView: { radar: true, distribution: true, liveBeforeComplete: true },
   tools: ['ocat'],                 // outils proposés sur le Dashboard (point d'entrée)

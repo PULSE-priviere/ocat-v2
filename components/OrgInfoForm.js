@@ -7,11 +7,14 @@ import { contactName } from '../lib/names';
 import { countryName, countryOptions } from '../lib/countries';
 import appConfig from '../app.config';
 import { orgTypesOf, orgTypeLabel } from '../lib/orgTypes';
+import OrgProfileFields from './OrgProfileFields';
+import { PROFILE_FIELDS } from '../lib/orgProfile';
 
 const SELECTS = ['country', 'org_type', 'org_size'];
 const pickFields = v => ({
   contact_first_name: safeStr(v?.contact_first_name), contact_last_name: safeStr(v?.contact_last_name),
   country: safeStr(v?.country), org_type: safeStr(v?.org_type), org_size: safeStr(v?.org_size),
+  ...Object.fromEntries(PROFILE_FIELDS.map(k => [k, v?.[k] == null ? '' : String(v[k])])),
 });
 
 // startEditing : ouvre directement le formulaire (fenêtre « Modifier » de la fiche) ; onDone est appelé après Enregistrer ou Annuler
@@ -67,6 +70,11 @@ export default function OrgInfoForm({ value, onSave, rows = [], editable = true,
           <dt>{t('profile.label.email')}</dt><dd>{safeStr(value?.email) || missing}</dd>
           {SELECTS.map(k => <Fragment key={k}><dt>{t(`profile.label.${k}`)}</dt><dd>{label(k, safeStr(value?.[k])) || missing}</dd></Fragment>)}
           {rows.map((r, i) => <Fragment key={i}><dt>{r.label}</dt><dd>{safeStr(r.value) || missing}</dd></Fragment>)}
+          {PROFILE_FIELDS.map(k => {
+            const raw = value?.[k];
+            const shown = raw == null || raw === '' ? '' : k === 'budget_band' ? t(`profile.opt.budget_band.${raw}`) : String(raw);
+            return <Fragment key={k}><dt>{t(`profile.label.${k}`)}</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{shown || missing}</dd></Fragment>;
+          })}
         </dl>
         <div className="toolbar">
           {editable ? <button type="button" className="btn small" onClick={() => setEdit(true)}>{t('profile.edit')}</button> : null}
@@ -88,6 +96,7 @@ export default function OrgInfoForm({ value, onSave, rows = [], editable = true,
           </select>
         </label>
       ))}
+      {compact ? null : <OrgProfileFields value={f} onChange={patch => setF(x => ({ ...x, ...patch }))} />}
     </>
   );
   return (
