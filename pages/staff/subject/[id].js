@@ -13,6 +13,8 @@ import { countryName } from '../../../lib/countries';
 import { orgTypeLabel } from '../../../lib/orgTypes';
 import { contactName } from '../../../lib/names';
 import OrgInfoForm from '../../../components/OrgInfoForm';
+import OrgProfileCard from '../../../components/OrgProfileCard';
+import { cleanOrgProfile } from '../../../lib/orgProfile';
 import Recap from '../../../components/staff/Recap';
 import SessionTab from '../../../components/staff/SessionTab';
 import PlanEditor from '../../../components/staff/PlanEditor';
@@ -123,9 +125,11 @@ export default function SubjectPage() {
     subject.org_size ? t(`profile.opt.org_size.${subject.org_size}`) : '', `${t('ux.coach_lc')} : ${fullName(subject.coach) || t('ux.not_assigned')}`,
   ].filter(Boolean).join(' · ');
   const onSubjectSave = async f => {
+    const prof = cleanOrgProfile(f);   // mêmes règles que côté organisation ; la base les contrôle aussi (migration 0025)
+    if (prof.error) throw new Error('invalid_org_profile');
     const { error } = await sb().from('subjects').update({
       contact_first_name: f.contact_first_name.trim(), contact_last_name: f.contact_last_name.trim(),
-      country: f.country || null, org_type: f.org_type || null, org_size: f.org_size || null }).eq('id', subject.id);
+      country: f.country || null, org_type: f.org_type || null, org_size: f.org_size || null, ...prof.out }).eq('id', subject.id);
     if (error) throw new Error('server_error');
     reload();
   };
@@ -186,8 +190,11 @@ export default function SubjectPage() {
           ) : null}
         </>
       ) : view === 'recap' ? (
+        <>
+        <OrgProfileCard subject={subject} />
         <Recap bank={bank} progress={progress} answers={answers} series={series} assessment={current} saveAnswer={saveAnswer}
           stage={stage} hasWork={hasWork} onUpdate={updateAssessment} goTab={goTab} />
+        </>
       ) : view === 'session' ? (
         <SessionTab stage={stage} hasWork={hasWork} onUpdate={updateAssessment} bank={bank} answers={answers} assessment={current} goPlan={() => goTab('plan')} />
       ) : view === 'share' ? (

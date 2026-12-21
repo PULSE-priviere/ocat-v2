@@ -265,3 +265,14 @@ Aucune migration : l'échéance était déjà stockée à un seul endroit (`acti
 - **Plan déjà validé ou partagé** : la première modification dans la séance demande confirmation, puis remet le plan en brouillon (et l'envoie à Airtable). Un plan partagé n'est plus visible par l'organisation jusqu'au prochain partage.
 - **Échéance affichée telle que saisie** (date, plage ou trimestre) dans le plan, le PDF, le Word et la vue organisation ; Airtable recevait déjà la valeur brute. Les lignes sans action ne figurent plus dans le PDF, le Word ni la vue organisation, pour garder la même numérotation que l'onglet Plan.
 - Retirés de la fiche : l'étiquetage des besoins du projet par question, la modification de la réponse par le coach et l'ajout d'une question propre à l'évaluation (ils étaient dans les cartes de l'onglet Session).
+
+## Mise à jour 3.15 (profil de l'organisation)
+
+**Ordre : d'abord la base, ensuite le code.** Supabase > SQL Editor : exécuter `supabase/migrations/0025_org_profile.sql` (relançable sans risque), puis `git push` : Vercel redéploie.
+
+- **Sept colonnes facultatives** sur `subjects` : `founded_year`, `history`, `budget_band`, `main_funders`, `projects_done`, `projects_ongoing`, `projects_ongoing_list`. Déclaratives : aucun score ni étape d'accompagnement ne change. Les dossiers importés les gardent vides.
+- **Entrée publique** (`/p/<slug>`) : bloc « À propos de votre organisation » sous pays / type / taille, entièrement facultatif. **Tableau de bord** de l'organisation : mêmes champs, modifiables (la dernière sauvegarde l'emporte). **Fiche staff** : bloc « Profil de l'organisation » (« déclaré par l'organisation ») en haut du Récapitulatif ; champs vides en tiret ; modifiable par le coach et l'owner via « Modifier ».
+- **Règles** (`lib/orgProfile.js`, à l'entrée comme à l'enregistrement ; la base en contrôle aussi les bornes) : année de 1900 à l'année en cours ; nombres de 0 à 999 ; historique 1 000 caractères, bailleurs 300, liste des projets en cours 500 ; tranche de budget parmi `app.config.js` > `orgProfile.budgetBands` (en euros ; libellés dans `profile.opt.budget_band.*`). Texte nettoyé, jamais interprété comme du HTML.
+- **Journal** : chaque modification passe par le trigger existant `audit_subjects` (`audit_log`), que l'auteur soit l'organisation ou l'équipe.
+- **Exports** : table Organisations d'Airtable et CSV « organisations » : colonnes « Année de création », « Budget annuel géré », « Projets réalisés », « Projets en cours » (ajoutées automatiquement par « Préparer les tables »). La table « Scores » du mode simple n'est pas modifiée. L'historique, les bailleurs et la liste des projets en cours ne sont pas exportés (textes libres).
+- Tests : `rls_test.sql` (droits et valeurs refusées en base), `node scripts/smoke_osc.js` (entrée avec et sans profil, valeurs invalides refusées).

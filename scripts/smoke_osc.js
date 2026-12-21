@@ -18,6 +18,23 @@ const check = (label, ok) => { console.log(`${ok ? 'OK    ' : 'ÉCHEC '} ${label
   const e = await post('/api/public/enter', { slug, name: 'OSC test', firstName: 'Test', lastName: 'Osc', email, consent: true, ...profile });
   check('entrée par le lien public → dossier créé', e.json.status === 'created' && /\/a\//.test(e.json.url));
   const token = e.json.url.split('/a/')[1];
+  let d0 = (await post('/api/osc/load', { token })).json;
+  check('entrée sans profil facultatif : champs vides, aucune erreur', d0.subject.founded_year == null && d0.subject.history == null && d0.subject.budget_band == null && d0.subject.projects_done == null);
+
+  // Entrée avec le profil facultatif : valeurs retrouvées à l'identique ; valeurs invalides refusées côté serveur
+  const full = { founded_year: 1998, history: 'Née en 1998.\nTrois grandes étapes.', budget_band: '10k-50k', main_funders: 'Bailleur A, Bailleur B', projects_done: 12, projects_ongoing: 2, projects_ongoing_list: 'Projet 1\nProjet 2' };
+  const ef = await post('/api/public/enter', { slug, name: 'OSC profil', firstName: 'P', lastName: 'P', email: 'f' + email, consent: true, ...profile, profile: full });
+  check('entrée avec profil → dossier créé', ef.json.status === 'created');
+  const df = (await post('/api/osc/load', { token: ef.json.url.split('/a/')[1] })).json;
+  check('profil retrouvé à l\'identique', Object.entries(full).every(([k, v]) => df.subject[k] === v));
+  const year = new Date().getFullYear();
+  const invalid = { 'année dans le futur': { founded_year: year + 1 }, 'année avant 1900': { founded_year: 1899 }, 'nombre négatif': { projects_done: -1 },
+    'nombre trop grand': { projects_ongoing: 1000 }, 'nombre décimal': { projects_done: 1.5 }, 'texte trop long': { history: 'x'.repeat(1001) },
+    'bailleurs trop longs': { main_funders: 'x'.repeat(301) }, 'liste trop longue': { projects_ongoing_list: 'x'.repeat(501) }, 'tranche inconnue': { budget_band: 'gigantesque' } };
+  for (const [label, p] of Object.entries(invalid)) {
+    const r = await post('/api/public/enter', { slug, name: 'X', firstName: 'A', lastName: 'B', email: 'i' + Date.now() + email, consent: true, ...profile, profile: p });
+    check(`entrée : ${label} refusé(e)`, r.status === 400);
+  }
 
   const noConsent = await post('/api/public/enter', { slug, name: 'X', firstName: 'A', lastName: 'B', email: 'x' + email, ...profile });
   check('consentement obligatoire', noConsent.status === 400);
@@ -54,6 +71,12 @@ const check = (label, ok) => { console.log(`${ok ? 'OK    ' : 'ÉCHEC '} ${label
   const pr = await post('/api/osc/save', { token, op: 'profile', patch: { country: 'MA', org_type: 'ngo', org_size: '6-20' } });
   check('fiche organisation (pays, type, taille) enregistrée', pr.json.ok === true);
   check('valeur hors liste refusée', (await post('/api/osc/save', { token, op: 'profile', patch: { country: 'mars' } })).status === 400);
+  const up = await post('/api/osc/save', { token, op: 'profile', patch: { founded_year: '2005', history: ' Histoire <b>courte</b> ', budget_band: '50k-250k', projects_done: '3', projects_ongoing: '' } });
+  check('profil complété depuis le tableau de bord', up.json.ok === true);
+  check('profil : année dans le futur refusée', (await post('/api/osc/save', { token, op: 'profile', patch: { founded_year: year + 1 } })).status === 400);
+  check('profil : nombre négatif refusé', (await post('/api/osc/save', { token, op: 'profile', patch: { projects_done: -5 } })).status === 400);
+  check('profil : texte trop long refusé', (await post('/api/osc/save', { token, op: 'profile', patch: { history: 'x'.repeat(1001) } })).status === 400);
+  check('profil : tranche inconnue refusée', (await post('/api/osc/save', { token, op: 'profile', patch: { budget_band: 'zzz' } })).status === 400);
   check('prénom vide refusé', (await post('/api/osc/save', { token, op: 'profile', patch: { contact_first_name: ' ' } })).status === 400);
   check('facilitateur refusé par osc/save', (await post('/api/osc/save', { token, op: 'profile', patch: { facilitator: 'X' } })).status === 403);
   check('facilitator_id refusé par osc/save', (await post('/api/osc/save', { token, op: 'profile', patch: { facilitator_id: '00000000-0000-0000-0000-000000000000' } })).status === 403);
@@ -61,6 +84,7 @@ const check = (label, ok) => { console.log(`${ok ? 'OK    ' : 'ÉCHEC '} ${label
   await post('/api/osc/save', { token, op: 'deepen', section: '2', value: false });
   d = (await post('/api/osc/load', { token })).json;
   check('fiche organisation retrouvée au rechargement', d.subject.country === 'MA' && d.subject.org_type === 'ngo' && d.subject.org_size === '6-20');
+  check('profil retrouvé au rechargement (texte conservé tel quel, jamais interprété)', d.subject.founded_year === 2005 && d.subject.history === 'Histoire <b>courte</b>' && d.subject.budget_band === '50k-250k' && d.subject.projects_done === 3 && d.subject.projects_ongoing === null);
   check('approfondissement par section retrouvé', d.assessment.section_deepen['1'] === true && d.assessment.section_deepen['2'] === false);
   check('type d\'évaluation transmis (baseline)', d.assessment.type === 'baseline');
 

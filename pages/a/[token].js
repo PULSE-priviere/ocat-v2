@@ -121,7 +121,7 @@ export default function OscPage() {
     const r = await fetch('/api/osc/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, op: 'profile', patch }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'server_error');
-    setData(d => ({ ...d, subject: { ...d.subject, ...patch } }));
+    setData(d => ({ ...d, subject: { ...d.subject, ...(j.saved || patch) } }));
   };
 
   const progress = useMemo(() => data ? sectionProgress(data.sections, data.questions, answers) : [], [data, answers]);

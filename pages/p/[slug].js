@@ -9,6 +9,7 @@ import { countryName, countryOptions } from '../../lib/countries';
 import appConfig from '../../app.config';
 import LinkBox from '../../components/LinkBox';
 import { orgTypesOf, orgTypeText } from '../../lib/orgTypes';
+import OrgProfileFields from '../../components/OrgProfileFields';
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
@@ -17,7 +18,7 @@ export default function PublicEntry() {
   const { t, lang } = useI18n();
   const [project, setProject] = useState(null);
   const [loadError, setLoadError] = useState('');
-  const [form, setForm] = useState({ name: '', firstName: '', lastName: '', email: '', coachId: '', country: '', orgType: '', orgSize: '', consent: false });
+  const [form, setForm] = useState({ name: '', firstName: '', lastName: '', email: '', coachId: '', country: '', orgType: '', orgSize: '', profile: {}, consent: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
@@ -131,6 +132,7 @@ export default function PublicEntry() {
             </label>
           ) : null}
           </fieldset>
+          <OrgProfileFields value={form.profile} onChange={patch => setForm(f => ({ ...f, profile: { ...f.profile, ...patch } }))} />
           <label className="check">
             <input type="checkbox" required checked={form.consent} onChange={e => setForm({ ...form, consent: e.target.checked })} />
             <span>{t('entry.consent')}</span>
