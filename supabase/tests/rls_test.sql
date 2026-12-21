@@ -155,6 +155,32 @@ insert into results select 'project_load : coach2 ne reçoit que son OSC',
 insert into results select 'project_load : rien sur un projet dont on n''est pas membre',
   jsonb_array_length(project_load('40000000-0000-0000-0000-000000000002')->'subjects') = 0;
 
+-- Profil de l'organisation : mêmes droits que subjects ; valeurs invalides refusées en base
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
+update subjects set founded_year = 1998, budget_band = '10k-50k', projects_done = 12, history = 'Fondée par des bénévoles' where id = '50000000-0000-0000-0000-000000000001';
+insert into results select 'l''owner renseigne le profil de son organisation',
+  (select founded_year from subjects where id = '50000000-0000-0000-0000-000000000001') = 1998;
+do $$ begin
+  update subjects set founded_year = extract(year from now())::int + 1 where id = '50000000-0000-0000-0000-000000000001';
+  insert into results values ('profil : année dans le futur refusée', false);
+exception when others then insert into results values ('profil : année dans le futur refusée', sqlerrm = 'invalid_profile'); end $$;
+do $$ begin
+  update subjects set projects_done = -1 where id = '50000000-0000-0000-0000-000000000001';
+  insert into results values ('profil : nombre négatif refusé', false);
+exception when check_violation then insert into results values ('profil : nombre négatif refusé', true); end $$;
+do $$ begin
+  update subjects set history = repeat('x', 1001) where id = '50000000-0000-0000-0000-000000000001';
+  insert into results values ('profil : texte trop long refusé', false);
+exception when check_violation then insert into results values ('profil : texte trop long refusé', true); end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', true);
+insert into results select 'profil : coach2 ne lit que le profil de son OSC (pas celui de l''OSC A)',
+  (select count(*) from subjects where founded_year = 1998) = 0 and (select count(*) from subjects) = 1;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', true);
+insert into results select 'profil : coach1 lit le profil de son OSC',
+  (select founded_year from subjects where id = '50000000-0000-0000-0000-000000000001') = 1998;
+select set_config('request.jwt.claim.sub', '', true);
+insert into results select 'profil : non connecté ne lit aucun profil', (select count(*) from subjects where founded_year is not null) = 0;
+
 -- Analytics : réservé aux owners (et à l'administrateur)
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
 update subjects set support_org = 'Luhnyezi' where id = '50000000-0000-0000-0000-000000000001';
